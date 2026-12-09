@@ -53,19 +53,25 @@ text rendering is used and the figures will look slightly different.
 `make_figures.py` reports a failing figure as `FAILED <name>` and carries on,
 so check its output.
 
-**3. Rerun every experiment** from scratch (about 6.5 hours on the M1 Pro below; resumable):
+**3. Rerun every experiment** from scratch (about 6.5 hours on the M1 Pro below):
 
 ```bash
 cd experiments
+rm -rf results/main results/downstream   # see below
 ./run_all.sh                                                      # full protocol
 SEEDS=2 DS_SEEDS=2 OFFSET_SEEDS=10 THEORY_SEEDS=20 ./run_all.sh   # quick check
 ```
 
-`run_all.sh` writes to `results/` and overwrites the committed CSVs
-(`git diff` shows what changed). All randomness is seeded, so accuracy results
-should match. Timings will not: the paper's timings were measured on an Apple
-M1 Pro (16 GB, CPU + MPS; full details in `experiments/tables/hardware.tex`).
-On machines without MPS, similarity timings run on CPU only.
+`run_all.sh` is resumable: `run_main.py` and `run_downstream.py` skip every job
+whose per-job CSV already exists in `results/main/` or `results/downstream/`.
+These are committed, so without the `rm` those two steps would rerun nothing
+and only re-collect the committed results. Every other step reruns and
+overwrites the committed CSVs (`git diff` shows what changed).
+
+All randomness is seeded, so accuracy results should match. Timings will not:
+the paper's timings were measured on an Apple M1 Pro (16 GB, CPU + MPS; full
+details in `experiments/tables/hardware.tex`). On machines without MPS,
+similarity timings run on CPU only.
 
 ## Data
 

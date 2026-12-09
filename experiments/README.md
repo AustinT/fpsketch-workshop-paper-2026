@@ -4,6 +4,7 @@ Code for §5 and Appendix D of the paper (`../fpsketch_ml4mols.tex`).
 
 ```bash
 uv sync                      # Python env (fpsketch 0.1.0 from PyPI, torch, rdkit, ...)
+rm -rf results/main results/downstream   # committed per-job results; else those jobs are skipped
 ./run_all.sh                 # everything, then all figures (resumable)
 SEEDS=2 DS_SEEDS=2 OFFSET_SEEDS=10 THEORY_SEEDS=20 ./run_all.sh   # quick check
 ```
@@ -28,6 +29,8 @@ SEEDS=2 DS_SEEDS=2 OFFSET_SEEDS=10 THEORY_SEEDS=20 ./run_all.sh   # quick check
 | `run_retrieval.py` | similarity search (D.8) |
 | `run_sb_example.py` | Swamidass–Baldi is not PSD: explicit examples (D.9) |
 | `make_figures.py` | every figure (`figures/`) and table (`tables/`), from `results/*.csv` only |
+| `fig_toy_folding_example.py` | molecule drawings `figures/toy_mol1.png`, `toy_mol2.png` for the worked folding example (not run by `run_all.sh`) |
+| `fig_unary_encoding_example.py` | molecule drawing `figures/toy_mol3.png` for the worked unary-encoding example (not run by `run_all.sh`) |
 | `tests/` | encoder checks (`uv run python -m tests.test_minhash`) |
 | `cache/` | fingerprints and exact similarity matrices (gitignored, recomputable) |
 
