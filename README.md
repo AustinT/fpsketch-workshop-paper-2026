@@ -46,6 +46,13 @@ uv run python make_numbers.py # -> tables/numbers.tex
 cd .. && ./build.sh
 ```
 
+Figures render their text with LaTeX whenever `latex` is on the `PATH`. This
+needs the `cm-super` fonts, which full MacTeX/TeX Live include; on
+Debian/Ubuntu, install `cm-super` and `dvipng`. Without LaTeX, matplotlib's own
+text rendering is used and the figures will look slightly different.
+`make_figures.py` reports a failing figure as `FAILED <name>` and carries on,
+so check its output.
+
 **3. Rerun every experiment** from scratch (about 6.5 hours on the M1 Pro below; resumable):
 
 ```bash
