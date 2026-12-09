@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+# Recomputable intermediates (fingerprints, exact similarity matrices).
+cache/
+# Figures: the paper includes the PDFs (the root .gitignore ignores *.pdf);
+# the PNGs are previews, except the molecule drawings the paper uses.
+!figures/*.pdf
+figures/*.png
+!figures/dataset_examples.png
+!figures/toy_mol*.png

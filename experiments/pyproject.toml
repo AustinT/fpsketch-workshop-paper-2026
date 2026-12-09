@@ -1,0 +1,19 @@
+[project]
+name = "fpsketch-experiments"
+version = "0.2.0"
+description = "Experiment scripts for the fpsketch workshop paper (section 5 and appendix D)."
+requires-python = ">=3.11"
+dependencies = [
+    "fpsketch[chem]==0.1.0",
+    "matplotlib>=3.8",
+    "numba>=0.63",
+    "numpy>=2.0",
+    "pandas>=2.3.3",
+    "scikit-learn>=1.5",
+    "scipy>=1.15.3",
+    "torch>=2.5",
+    "tueplots>=0.2.4",
+]
+
+[tool.uv]
+package = false

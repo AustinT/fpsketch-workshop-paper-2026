@@ -1,0 +1,302 @@
+% Proofs (sec:theory-proofs): moments of the sketched dot products, bias and variance of fpsketch
+% (second/higher-moment lemmas), and folding.
+% NOTE: included inside the aiwritten box opened in the main file.
+
+% ---------------------------------------------------------------------------
+\subsection{Proofs}
+\label{sec:theory-proofs}
+
+\subsubsection{Moments of the sketched dot products}
+
+For rungs $r \neq r'$ define the collision variable
+\begin{equation*}
+  \xi_{r r'} = \frac{1}{m} \sum_{j=1}^m \sigma_j(r)\, \sigma_j(r')\, \1\big[h_j(r) = h_j(r')\big] .
+\end{equation*}
+For any vectors $\mathbf{p}, \mathbf{q}$ indexed by rungs (with finite support),
+$\varphi(\mathbf{p}) \cdot \varphi(\mathbf{q}) = \frac1m \sum_j (S_j \mathbf{p}) \cdot (S_j \mathbf{q})
+= \sum_{r, r'} p_r q_{r'} \frac1m \sum_j \sigma_j(r) \sigma_j(r') \1[h_j(r) = h_j(r')]$.
+The terms with $r = r'$ sum to $\mathbf{p} \cdot \mathbf{q}$, so
+\begin{equation}
+  \varphi(\mathbf{p}) \cdot \varphi(\mathbf{q}) = \mathbf{p} \cdot \mathbf{q} + \sum_{r \neq r'} p_r q_{r'}\, \xi_{r r'} .
+  \label{eq:dot-decomposition}
+\end{equation}
+
+\begin{lemma}
+  \label{lem:countsketch-cov}
+  Under Assumption~\ref{ass:ideal-hashing}, $\E[\xi_{rr'}] = 0$, and for $r \neq r'$, $t \neq t'$,
+  $\E[\xi_{rr'} \xi_{tt'}] = 1/d$ if $\{r, r'\} = \{t, t'\}$ and $0$ otherwise.
+  Consequently $\E[\varphi(\mathbf{p}) \cdot \varphi(\mathbf{q})] = \mathbf{p} \cdot \mathbf{q}$ and
+  \begin{equation*}
+    \Cov\big[ \varphi(\mathbf{p}) \cdot \varphi(\mathbf{q}),\ \varphi(\mathbf{v}) \cdot \varphi(\mathbf{z}) \big]
+    = \frac{1}{d} \sum_{r \neq r'} p_r q_{r'} \big( v_r z_{r'} + v_{r'} z_r \big) .
+  \end{equation*}
+\end{lemma}
+
+\begin{proof}
+  $\E[\xi_{rr'}] = 0$ because $\sigma_j(r)$ is independent of everything else in the term and has mean zero.
+  For the second moment, expand
+  $\xi_{rr'}\xi_{tt'} = m^{-2} \sum_{j, j'} \sigma_j(r) \sigma_j(r') \sigma_{j'}(t) \sigma_{j'}(t') \1[h_j(r) = h_j(r')]\,\1[h_{j'}(t) = h_{j'}(t')]$.
+  If $j \neq j'$, the factor $\sigma_j(r)$ appears exactly once, so the term has mean zero.
+  If $j = j'$ and $\{r, r'\} \neq \{t, t'\}$, some rung appears exactly once among $r, r', t, t'$ (since $r \neq r'$ and $t \neq t'$), so again the mean is zero.
+  If $j = j'$ and $\{r, r'\} = \{t, t'\}$, the signs square to one and the term has mean $\Pr[h_j(r) = h_j(r')] = 1/w = m/d$.
+  Summing over the $m$ blocks gives $m^{-2} \cdot m \cdot m/d = 1/d$.
+  The statements about $\varphi(\mathbf{p}) \cdot \varphi(\mathbf{q})$ follow by substituting into \eqref{eq:dot-decomposition}:
+  the only surviving terms in the covariance are those with $(t, t') = (r, r')$ or $(t, t') = (r', r)$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:moments}]
+  Apply Lemma~\ref{lem:countsketch-cov} with $\mathbf{p}, \mathbf{q}, \mathbf{v}, \mathbf{z} \in \{u(\mathbf{x}), u(\mathbf{y})\}$.
+  Write $\mathbf{p} = u(\mathbf{x})$ and $\mathbf{q} = u(\mathbf{y})$; both are binary, so $p_r^2 = p_r$, and
+  $\sum_{r \neq r'} p_r q_{r'} = ab - c$, $\sum_{r \neq r'} p_r p_{r'} = a^2 - a$ and
+  $\sum_{r \neq r'} (p_r q_r)(p_{r'} q_{r'}) = c^2 - c$. Then
+  \begin{align*}
+    d \Var[X] &= \textstyle\sum_{r \neq r'} p_r q_{r'} (p_r q_{r'} + p_{r'} q_r)
+               = (ab - c) + (c^2 - c),
+    \\
+    d \Var[N_x] &= \textstyle\sum_{r \neq r'} p_r p_{r'} \cdot 2 p_r p_{r'} = 2(a^2 - a),
+    \\
+    d \Cov[N_x, N_y] &= \textstyle\sum_{r \neq r'} p_r p_{r'} \cdot 2 q_r q_{r'} = 2(c^2 - c),
+    \\
+    d \Cov[X, N_x] &= \textstyle\sum_{r \neq r'} p_r q_{r'} \cdot 2 p_r p_{r'} = 2 \sum_{r \neq r'} p_r (p_{r'} q_{r'}) = 2(ac - c),
+  \end{align*}
+  and the expressions for $N_y$ follow by symmetry.
+\end{proof}
+
+\subsubsection{Bias and variance of \texttt{fpsketch}}
+
+Define the centered variables
+\begin{equation*}
+  e = Y - U,
+  \qquad
+  Z = X - T Y .
+\end{equation*}
+Since $\E[X] = c$ and $\E[Y] = a + b - c = U$, we have $\E[e] = \E[Z] = 0$ (using $c - TU = 0$), and $\That - T = Z / Y$ whenever $Y > 0$.
+
+\begin{lemma}[second moments of $Z$ and $e$]
+  \label{lem:z-moments}
+  With $Q = ab - c^2 = \omega U^2$,
+  \begin{gather*}
+    d \Var[X] = Q + 2c^2 - 2c,
+    \qquad
+    d \Cov[X, Y] = 2cU - Q - 2c,
+    \qquad
+    d \Var[Y] = 2U^2 - 3Q - 2U,
+    \\
+    d \Cov[Z, e] = -(1 - 3T)\, Q,
+    \qquad
+    d \Var[Z] = (1 - T)(1 + 3T)\, Q - 2T(1 - T)\, U .
+  \end{gather*}
+\end{lemma}
+
+\begin{proof}
+  The first identity is Proposition~\ref{prop:moments} rewritten. For the second,
+  $d\Cov[X, Y] = d\Cov[X, N_x] + d\Cov[X, N_y] - d\Var[X] = 2c(a + b) - ab - c^2 - 2c$,
+  and substituting $a + b = U + c$ gives $2cU + c^2 - ab - 2c = 2cU - Q - 2c$. For the third,
+  \begin{align*}
+    d \Var[Y]
+    &= d\Var[N_x] + d\Var[N_y] + d\Var[X] \\
+    &\quad + 2d\Cov[N_x, N_y] - 2d\Cov[X, N_x] - 2d\Cov[X, N_y] \\
+    &= 2(a^2 + b^2) + ab + 5c^2 - 4c(a + b) - 2(a + b - c) .
+  \end{align*}
+  Using $a + b = U + c$ and $a^2 + b^2 = (a + b)^2 - 2ab$, the quadratic part is
+  $2(U + c)^2 - 3ab + 5c^2 - 4c(U + c) = 2U^2 + 3c^2 - 3ab = 2U^2 - 3Q$, and the linear part is $-2U$.
+  Since $\Cov[Z, e] = \Cov[X, Y] - T \Var[Y]$, and $TU = c$,
+  \begin{equation*}
+    d\Cov[Z, e] = 2cU - Q - 2c - T(2U^2 - 3Q - 2U) = -Q + 3TQ .
+  \end{equation*}
+  Finally $\Var[Z] = \Var[X] - 2T \Cov[X, Y] + T^2 \Var[Y]$, and using $c = TU$,
+  \begin{align*}
+    d \Var[Z]
+    &= Q + 2T^2U^2 - 2TU - 2T(2TU^2 - Q - 2TU) + T^2(2U^2 - 3Q - 2U) \\
+    &= (1 + 2T - 3T^2)\, Q + (2 - 4 + 2) T^2 U^2 + (-2T + 4T^2 - 2T^2)\, U \\
+    &= (1 - T)(1 + 3T)\, Q - 2T(1 - T)\, U .
+  \end{align*}
+\end{proof}
+
+To control the remainder terms we need bounds on third and fourth moments.
+Let $\mathcal{R}$ be the set of the $U$ rungs in the union of the supports of $u(\mathbf{x})$ and $u(\mathbf{y})$.
+Call a random variable a \emph{centered form} if it can be written as
+$\sum_{r \neq r' \in \mathcal{R}} B_{rr'}\, \xi_{rr'}$ with coefficients $|B_{rr'}| \le 4$.
+By \eqref{eq:dot-decomposition}, $X - c$, $N_x - a$, $N_y - b$, $e$ and $Z = (X - c) - T e$ are all centered forms:
+their coefficients are $p_r q_{r'}$, $p_r p_{r'}$, $q_r q_{r'}$, $p_r p_{r'} + q_r q_{r'} - p_r q_{r'}$ and $p_r q_{r'} - T(p_r p_{r'} + q_r q_{r'} - p_r q_{r'})$
+(each is at most $2$ in absolute value).
+
+\begin{lemma}[higher moments of centered forms]
+  \label{lem:higher-moments}
+  Under Assumption~\ref{ass:ideal-hashing}, there is a constant $C_m$ depending only on $m$ such that for any centered forms $E_1, \ldots, E_4$,
+  \begin{equation*}
+    \E[E_1^2] \le C_m \frac{U^2}{d},
+    \qquad
+    \big|\E[E_1 E_2 E_3]\big| \le C_m \frac{U^3}{d^2},
+    \qquad
+    \big|\E[E_1 E_2 E_3 E_4]\big| \le C_m \Big( \frac{U^4}{d^2} + \frac{U^2}{d} \Big).
+  \end{equation*}
+\end{lemma}
+
+\begin{proof}
+  Expanding the product of $n \in \{2, 3, 4\}$ centered forms (and each $\xi$ into its $m$ blocks) gives a sum of
+  at most $(U^2 m)^n$ terms, each of the form
+  $m^{-n} \prod_{t=1}^n B^{(t)} \sigma_{j_t}(r_t)\sigma_{j_t}(r'_t)\1[h_{j_t}(r_t) = h_{j_t}(r'_t)]$.
+  Associate each term with the multigraph $H$ on $\mathcal{R}$ with edges $\{r_t, r'_t\}$, each labeled with its block $j_t$, and let $H_j$ be the subgraph of edges labeled $j$.
+  By independence, the expectation of the sign factors is $1$ if every vertex has even degree in every $H_j$, and $0$ otherwise.
+  The expectation of the indicator factors is $\prod_j w^{-\rho(H_j)}$, where $\rho(H_j)$ is the number of non-isolated vertices of $H_j$ minus its number of connected components
+  (all vertices of a connected component must share a bin). Since $\rho$ is subadditive, $\sum_j \rho(H_j) \ge \rho(H)$, so each term is at most $C d^{-\rho(H)}$ with $C$ depending only on $m$.
+  If every $H_j$ has only even degrees, then so does $H$. The even multigraphs with $n$ edges are:
+  for $n = 2$, a doubled edge ($2$ vertices, $\rho = 1$);
+  for $n = 3$, a triangle ($3$ vertices, $\rho = 2$);
+  for $n = 4$, a quadrupled edge ($2$ vertices, $\rho = 1$), two doubled edges sharing a vertex ($3$ vertices, $\rho = 2$),
+  two disjoint doubled edges ($4$ vertices, $\rho = 2$), or a $4$-cycle ($4$ vertices, $\rho = 3$).
+  There are at most $U^v$ choices of the vertices for a graph with $v$ vertices, and the number of block labelings is at most $m^n$.
+  Summing, the moments are bounded by a constant times $U^2/d$, $U^3/d^2$ and $U^2/d + U^3/d^2 + U^4/d^2 + U^4/d^3 \le 4(U^2/d + U^4/d^2)$ respectively.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fpsketch}]
+  \emph{Range.} Let $n = N_x + N_y$. By Cauchy--Schwarz and the AM--GM inequality, $|X| \le \sqrt{N_x N_y} \le n/2$.
+  If $Y > 0$, then $\That = X/(n - X)$, which is increasing in $X$ on $[-n/2, n/2]$, with values $-1/3$ and $1$ at the endpoints.
+  So $\That \in [-1/3, 1]$, and since $T \in [0, 1]$, $|\That - T| \le 4/3$.
+  If $\mathbf{x} = \mathbf{y}$ then $X = N_x = N_y$, so $\That = 1$ whenever $N_x > 0$.
+
+  \emph{Expansion.} For $Y > 0$, the identity $\frac{1}{Y} = \frac{1}{U} - \frac{e}{U^2} + \frac{e^2}{U^3} - \frac{e^3}{U^3 Y}$ gives
+  \begin{equation}
+    \That - T = \frac{Z}{Y} = \frac{Z}{U} - \frac{Z e}{U^2} + \frac{Z e^2}{U^3} + R_3,
+    \qquad
+    R_3 = -(\That - T) \frac{e^3}{U^3},
+    \label{eq:expansion3}
+  \end{equation}
+  and similarly, stopping one term earlier,
+  \begin{equation}
+    \That - T = \frac{Z}{U} - \frac{Z e}{U^2} + R_2,
+    \qquad
+    R_2 = (\That - T) \frac{e^2}{U^2}.
+    \label{eq:expansion2}
+  \end{equation}
+  If $Y = 0$, both sketches are zero, so $X = Z = 0$ and $e = -U$; then \eqref{eq:expansion3} and \eqref{eq:expansion2} hold with $R_3 = R_2 = \That - T$.
+  In both cases $|R_3| \le \frac43 |e|^3/U^3$ and $|R_2| \le \frac43 e^2/U^2$.
+  Below, $C$ denotes a constant depending only on $m$ whose value may change from line to line.
+  By Lemma~\ref{lem:higher-moments} (applied to the centered forms $Z$ and $e$),
+  \begin{equation*}
+    \frac{\E[e^2]}{U^2} \le \frac{C}{d},
+    \qquad
+    \frac{\E[e^4]}{U^4},\ \frac{\E[Z^4]}{U^4} \le C\Big(\frac{1}{d^2} + \frac{1}{d U^2}\Big),
+    \qquad
+    \frac{|\E[Z e^2]|}{U^3},\ \frac{|\E[Z^2 e]|}{U^3} \le \frac{C}{d^2}.
+  \end{equation*}
+
+  \emph{Bias.} Taking expectations in \eqref{eq:expansion3} and using $\E[Z] = 0$ and Lemma~\ref{lem:z-moments},
+  \begin{equation*}
+    \E[\That] - T = -\frac{\Cov[Z, e]}{U^2} + \frac{\E[Z e^2]}{U^3} + \E[R_3]
+    = \frac{(1 - 3T)\,\omega}{d} + \frac{\E[Z e^2]}{U^3} + \E[R_3] .
+  \end{equation*}
+  The middle term is at most $C/d^2$. For the last, by Cauchy--Schwarz,
+  \begin{equation*}
+    |\E[R_3]| \le \frac{4}{3} \frac{\E|e|^3}{U^3}
+    \le \frac{4}{3} \sqrt{\frac{\E[e^2]}{U^2} \cdot \frac{\E[e^4]}{U^4}}
+    \le C \sqrt{\frac{1}{d^3} + \frac{1}{d^2 U^2}}
+    \le C \Big( \frac{1}{d^{3/2}} + \frac{1}{U d} \Big),
+  \end{equation*}
+  which proves \eqref{eq:fps-bias}. In particular $|\E[\That] - T| \le C/d$.
+
+  \emph{Variance.} Squaring \eqref{eq:expansion2} and taking expectations,
+  \begin{equation*}
+    \E[(\That - T)^2]
+    = \frac{\E[Z^2]}{U^2} - \frac{2\E[Z^2 e]}{U^3} + \frac{\E[Z^2 e^2]}{U^4}
+      + 2\E\Big[\Big(\frac{Z}{U} - \frac{Z e}{U^2}\Big) R_2\Big] + \E[R_2^2] .
+  \end{equation*}
+  By Lemma~\ref{lem:z-moments}, the first term is $\frac{(1 - T)(1 + 3T)\omega}{d} - \frac{2T(1 - T)}{U d}$.
+  The remaining terms are bounded using Lemma~\ref{lem:higher-moments}, $|R_2| \le \frac43 e^2/U^2$ and the Cauchy--Schwarz and H\"older inequalities:
+  \begin{align*}
+    \frac{|\E[Z^2 e]|}{U^3} &\le \frac{C}{d^2}, \\
+    \frac{\E[Z^2 e^2]}{U^4} &\le \frac{\sqrt{\E[Z^4]\, \E[e^4]}}{U^4} \le C\Big(\frac{1}{d^2} + \frac{1}{d U^2}\Big), \\
+    \frac{\E|Z R_2|}{U} &\le \frac43 \frac{\sqrt{\E[Z^2]\, \E[e^4]}}{U^3} \le C\Big(\frac{1}{d^{3/2}} + \frac{1}{d U}\Big), \\
+    \frac{\E|Z e R_2|}{U^2} &\le \frac43 \frac{\E[Z^4]^{1/4}\, \E[e^4]^{3/4}}{U^4} \le C\Big(\frac{1}{d^2} + \frac{1}{d U^2}\Big),
+  \end{align*}
+  and $\E[R_2^2] \le \frac{16}{9}\E[e^4]/U^4 \le C(d^{-2} + d^{-1}U^{-2})$.
+  Finally $\Var[\That] = \E[(\That - T)^2] - (\E[\That] - T)^2$ and $(\E[\That] - T)^2 \le C/d^2$.
+  Collecting terms (using $d, U \ge 1$) proves \eqref{eq:fps-var}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:fpsketch-uniform}]
+  Since $\pi_x + \pi_y = 1 - T$, the AM--GM inequality gives $\pi_x \pi_y \le (1 - T)^2/4$, with equality if and only if $\pi_x = \pi_y$, i.e.\@ $a = b$.
+  By \eqref{eq:omega}, $\omega \le T(1 - T) + (1 - T)^2/4 = (1 - T)(1 + 3T)/4$.
+  Multiplying by $|1 - 3T|/d$ gives the first bound, with $(1 - 3T)(1 + 3T) = 1 - 9T^2$.
+  The function $f(T) = (1 - T)|1 - 9T^2|$ is decreasing on $[0, 1/3]$ (where $f(0) = 1$), and on $[1/3, 1]$ it is maximized where
+  $f'(T) = -27T^2 + 18T + 1 = 0$, i.e.\@ at $T^* = (9 + \sqrt{108})/27 \approx 0.718$, with $f(T^*) \approx 1.026$; hence $f/4 \le 0.257$.
+  Similarly, $\sqrt{(1 - T)(1 + 3T)\omega/d} \le (1 - T)(1 + 3T)/(2\sqrt d)$, and $(1 - T)(1 + 3T) = 1 + 2T - 3T^2$ is maximized at $T = 1/3$ with value $4/3$.
+  For the ratio,
+  \begin{equation*}
+    \frac{|1 - 3T|\,\omega / d}{\sqrt{(1 - T)(1 + 3T)\,\omega / d}}
+    = \frac{|1 - 3T|}{\sqrt d} \sqrt{\frac{\omega}{(1 - T)(1 + 3T)}}
+    \le \frac{|1 - 3T|}{2\sqrt d} .
+  \end{equation*}
+  The sign of the leading bias is the sign of $1 - 3T$, since $\omega \ge 0$.
+\end{proof}
+
+\begin{proof}[Calculation for disjoint one-hot fingerprints (Remark in \S\ref{sec:theory-fpsketch})]
+  Let $\mathbf{x}$ and $\mathbf{y}$ each consist of a single distinct rung, so $T = 0$. In block $j$ the two rungs collide with probability $m/d$,
+  and collisions in two or more blocks have probability $O(d^{-2})$. If they collide in exactly one block, $N_x = N_y = 1$ and $X = \pm 1/m$ with equal probability,
+  so $\That \in \{\frac{1}{2m - 1}, -\frac{1}{2m + 1}\}$, with mean $\frac{1}{4m^2 - 1}$. If they do not collide, $\That = 0$.
+  Hence $\E[\That] = m \cdot \frac{m}{d} \cdot \frac{1}{4m^2 - 1} + O(d^{-2})$.
+\end{proof}
+
+\subsubsection{Folding}
+
+\begin{proof}[Proof of Proposition~\ref{prop:folding}]
+  \emph{(a)} Write $x_i = \mu_i + \alpha_i$ and $y_i = \mu_i + \beta_i$ with $\mu_i = \min(x_i, y_i)$; for each $i$ at most one of $\alpha_i, \beta_i$ is non-zero.
+  For a bin $l$ with preimage $P_l = g^{-1}(l)$,
+  \begin{equation*}
+    \min\big((F\mathbf{x})_l, (F\mathbf{y})_l\big) = \sum_{i \in P_l} \mu_i + \min\Big(\sum_{i \in P_l} \alpha_i,\ \sum_{i \in P_l} \beta_i\Big).
+  \end{equation*}
+  Summing over bins, $\sum_l \min((F\mathbf{x})_l, (F\mathbf{y})_l) = c + G$. Since $\min + \max$ equals the sum, and folding preserves the total counts $a$ and $b$,
+  $\sum_l \max((F\mathbf{x})_l, (F\mathbf{y})_l) = a + b - c - G = U - G$. Therefore
+  \begin{equation*}
+    \Tfold - T = \frac{c + G}{U - G} - \frac{c}{U} = \frac{G (U + c)}{U (U - G)} = \frac{(1 + T)\, G}{U - G} .
+  \end{equation*}
+  Clearly $G \ge 0$. Also $U - G = \sum_l \max((F\mathbf{x})_l, (F\mathbf{y})_l) \ge \max(a, b) \ge (a + b)/2 \ge U/2$.
+
+  \emph{(b)} Let $\delta_{ij} = \1[g(i) = g(j)]$ and $G_1 = \sum_{i \in I, j \in J} \theta_{ij} \delta_{ij}$. Under Assumption~\ref{ass:ideal-hashing}, $\E[G_1] = \Gamma_1/d$,
+  and the $\delta_{ij}$ for distinct pairs are pairwise independent, so $\Var[G_1] = (1/d)(1 - 1/d)\Gamma_2$.
+  We claim $0 \le G_1 - G$, with equality unless some bin contains three or more substructures from the support. Indeed, for a bin with preimage $P$,
+  write $A_P = \sum_{i \in P} \alpha_i$ and $B_P = \sum_{j \in P} \beta_j$. Using that $\min(\cdot, \beta)$ is subadditive,
+  \begin{equation*}
+    \sum_{i \in P \cap I} \sum_{j \in P \cap J} \min(\alpha_i, \beta_j)
+    \;\ge\; \sum_{j \in P \cap J} \min(A_P, \beta_j)
+    \;\ge\; \min(A_P, B_P),
+  \end{equation*}
+  so each bin's contribution to $G$ is at most its contribution to $G_1$; and if the bin contains at most two substructures from the support, the two are equal.
+  Hence $G_1 - G \le \sum_{i \in I, j \in J} \theta_{ij} \delta_{ij} \1[\exists\, k \neq i, j \text{ in the support with } g(k) = g(i)]$, and by a union bound
+  $\E[G_1 - G] \le \Gamma_1 D_{xy} / d^2$. Thus $(1 - D_{xy}/d)\,\Gamma_1/d \le \E[G] \le \Gamma_1/d$.
+  By (a), $\Tfold - T \ge (1 + T)G/U$, which gives the lower bound. For the upper bound, (a) gives
+  \begin{equation*}
+    \Tfold - T = \frac{(1 + T)G}{U} + \frac{(1 + T) G^2}{U(U - G)} \le \frac{(1 + T)G}{U} + \frac{2(1 + T) G^2}{U^2}.
+  \end{equation*}
+  Since $0 \le G \le G_1$, $\E[G^2] \le \E[G_1^2] \le \Gamma_2/d + \Gamma_1^2/d^2$, and $\Gamma_2 \le \sum_{i \in I, j \in J}\alpha_i \beta_j = (a - c)(b - c) \le (1 - T)^2 U^2 / 4$
+  (using $\min(\alpha, \beta)^2 \le \alpha\beta$ and AM--GM with $(a - c) + (b - c) = (1 - T)U$). Taking expectations gives the upper bound.
+
+  \emph{(c)} Let $\Delta = \Tfold - T \in [0, 1]$. Partition the outcomes of $g$ into: $\mathcal{E}_0$, no two substructures in the support share a bin;
+  $\mathcal{E}_{ij}$, exactly one pair $\{i, j\}$ shares a bin and all others are alone; and $\mathcal{E}_{\ge 2}$, at least two pairs share a bin.
+  On $\mathcal{E}_0$, $G = 0$ and $\Delta = 0$. On $\mathcal{E}_{ij}$, $G = \theta_{ij}$ if one of $i, j$ is in $I$ and the other in $J$, and $G = 0$ otherwise;
+  so by (a), $\Delta = t_{ij}$ (taking $t_{ij} = 0$ for the other pairs).
+  By pairwise independence of the $\delta$'s, $\Pr[\mathcal{E}_{\ge 2}] \le \binom{\binom{D_{xy}}{2}}{2} d^{-2} \le D_{xy}^4/(8d^2)$ and
+  $1/d - \binom{D_{xy}}{2}/d^2 \le \Pr[\mathcal{E}_{ij}] \le 1/d$. Hence for $n \in \{1, 2\}$,
+  \begin{equation*}
+    \Big| \E[\Delta^n] - \frac1d \sum_{i \in I, j \in J} t_{ij}^n \Big|
+    \le \binom{D_{xy}}{2}^2 \frac{1}{d^2} + \frac{D_{xy}^4}{8 d^2} \le \frac{D_{xy}^4}{2 d^2},
+  \end{equation*}
+  using $0 \le t_{ij} \le 1$. This gives the bias statement. For the variance, $\Var[\Delta] = \E[\Delta^2] - \E[\Delta]^2$,
+  and $\E[\Delta] \le \binom{D_{xy}}{2}/d + D_{xy}^4/(2d^2) \le D_{xy}^2/d$ when $d \ge D_{xy}^2$, so $\E[\Delta]^2 \le D_{xy}^4/d^2$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:folding-size}]
+  Each $\theta_{ij}$ is a minimum of two positive integers, so $\theta_{ij} \ge 1$ and $\Gamma_1 \ge |I|\,|J|$; substitute into \eqref{eq:folding-leading}.
+  For binary fingerprints $\theta_{ij} = 1$, so $\Gamma_1 = \Gamma_2 = |I|\,|J| = (a - c)(b - c) = \pi_x \pi_y U^2$.
+\end{proof}
+
+\begin{proof}[Calculations for the remarks on folding]
+  For the comparison with \texttt{fpsketch} at $a = b$: by Corollary~\ref{cor:folding-size} with $\pi_x = \pi_y = (1 - T)/2$, folding has leading bias
+  $B U / d$ with $B = (1 + T)(1 - T)^2/4$ and variance $\sigma_f^2 / d$ with $\sigma_f^2 = (1 + T)^2 (1 - T)^2/4$,
+  while by Corollary~\ref{cor:fpsketch-uniform} \texttt{fpsketch} has variance $\sigma_s^2/d$ with $\sigma_s^2 = (1 - T)^2(1 + 3T)^2/4$ and negligible bias.
+  Folding has the smaller mean squared error when $B^2 U^2/d^2 + \sigma_f^2/d < \sigma_s^2/d$, i.e.\@
+  $d > B^2 U^2 / (\sigma_s^2 - \sigma_f^2)$, and $\sigma_s^2 - \sigma_f^2 = (1 - T)^2 T (1 + 2T)$.
+  For folding with $\Tdot$: $F\mathbf{x} \cdot F\mathbf{y} = \sum_{i, j} x_i y_j \1[g(i) = g(j)]$, whose expectation is
+  $\mathbf{x} \cdot \mathbf{y} + \frac1d \sum_{i \neq j} x_i y_j = \mathbf{x} \cdot \mathbf{y} + (ab - \mathbf{x} \cdot \mathbf{y})/d$; the norm is the case $\mathbf{y} = \mathbf{x}$.
+\end{proof}

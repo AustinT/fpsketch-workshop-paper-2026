@@ -1,0 +1,195 @@
+% Answers to possible reader questions (E.3): motivation and novelty, practical usage, results and extensions.
+% Whole file is wrapped in aiwritten.
+
+\subsection{Answers to possible reader questions}
+
+\begin{aiwritten}
+\subsubsection{Motivation and novelty}
+
+\paragraph{Why use min-max Tanimoto similarity at all?}
+%
+We do not claim that min-max Tanimoto is the best similarity or kernel for count fingerprints.
+Rather, it is the similarity that many practitioners in cheminformatics already \emph{want}
+to use (sometimes simply out of habit), but its GPU-unfriendly form
+forces compromises such as folding, or using $\Tdot$ in place of $T$.
+\texttt{fpsketch} removes this obstacle, which we hope will make it easier to use and
+study Tanimoto kernel methods, and ultimately to find out which kernels actually perform best.
+
+\paragraph{If unary encoding already turns $T$ into a dot product, why sketch at all?}
+%
+Unary encoding alone does give an exact matrix-multiplication formula for $T$
+(footnote to Claim~\ref{claim:t-not-gpu-efficient}),
+and this is how we compute exact $T$ in our experiments (Appendix~\ref{sec:expt-appendix-implementation}).
+However, the unary encodings are sparse vectors in a space with one dimension per (substructure, copy) pair,
+which for large fingerprints means millions of dimensions.
+Sparse--sparse matrix products are far less efficient on GPUs than dense ones
+(irregular memory access, and no use of tensor cores),
+and the encodings have a variable number of non-zeros, which makes them awkward to store and batch.
+The CountSketch step compresses them into fixed-size dense vectors,
+for which the similarity matrix is a single dense matrix multiplication.
+We did not benchmark sparse GPU implementations of the exact computation.
+
+\paragraph{What is new here? Aren't unary encoding and CountSketch both well known?}
+%
+Yes, both ingredients are well known.
+Expanding a multiset into a set by giving each copy of an element its own identity
+is a standard way to apply set-based methods such as MinHash to multisets,
+and CountSketch is a standard dot-product-preserving sketch \citep{charikar2002finding,weinberger2009featurehashing}.
+Our contribution is the observation that combining them makes $\Tdot$ of the sketches
+a consistent, low-bias estimator of \emph{min-max} Tanimoto similarity,
+together with an analysis of its error (Appendix~\ref{sec:fpsketch-theory}),
+an empirical comparison with existing methods,
+and an efficient, publicly available implementation.
+
+\paragraph{For binary fingerprints, is \texttt{fpsketch} just CountSketch?}
+%
+Yes. For binary fingerprints the unary encoding is the identity,
+so \texttt{fpsketch} reduces to $m$ concatenated CountSketches followed by $\Tdot$.
+All results in Appendix~\ref{sec:fpsketch-theory} still apply,
+with $a$, $b$ and $c$ being the numbers of on-bits and shared on-bits.
+
+\paragraph{Can \texttt{fpsketch} estimate other similarity coefficients?}
+%
+Yes, in the following sense.
+The three dot products $X$, $N_x$ and $N_y$ (notation of \S\ref{sec:theory-notation})
+are unbiased estimates of $c = \sum_i \min(x_i, y_i)$, $a = \sum_i x_i$ and $b = \sum_i y_i$.
+Any similarity coefficient that is a function of $a$, $b$ and $c$ can therefore be estimated by plugging in these estimates,
+for example the Dice coefficient $2c/(a + b) \approx 2X/(N_x + N_y)$
+or the Tversky index $c/(c + \alpha(a - c) + \beta(b - c))$.
+Note that these are the count generalizations based on $\min$ (i.e.\@ the binary coefficient applied to the unary encoding),
+which are not always the same as other count generalizations in the literature.
+Our theoretical results and the PD guarantee do not automatically carry over to these other coefficients.
+
+\subsubsection{Practical usage}
+
+\paragraph{How should I choose $d$?}
+%
+By Corollary~\ref{cor:fpsketch-uniform}, the standard deviation of a single estimated similarity is
+at most about $0.67/\sqrt{d}$, and about $0.585/\sqrt{d}$ for a typical pair of unrelated molecules,
+regardless of the fingerprint.
+For example, $d = 256$, $1024$ and $4096$ give a worst-case standard deviation of about $0.042$, $0.021$ and $0.010$.
+Since encoding time hardly depends on $d$ (Appendix~\ref{sec:expt-appendix-timing}),
+the main cost of a larger $d$ is the $O(n^2 d)$ matrix multiplication and the $O(nd)$ storage.
+We suggest choosing the smallest $d$ whose standard deviation is acceptable for the application.
+
+\paragraph{Why can the estimated similarities be negative, and should I clip them?}
+%
+Sketched dot products can be negative, so $\That$ takes values in $[-1/3, 1]$ (Theorem~\ref{thm:fpsketch}),
+and negative values do occur for pairs with small $T$.
+For kernel methods we recommend \emph{not} clipping:
+element-wise clipping does not preserve positive semi-definiteness,
+and it would add a positive bias to the estimates of dissimilar pairs.
+For applications that only rank or threshold similarities (e.g.\@ retrieval), clipping at 0 is harmless.
+
+\paragraph{Do all molecules need to be encoded with the same settings? Are the sketches reproducible?}
+%
+All fingerprints that will be compared must be encoded with the same seed, $d$ and $m$:
+sketches computed with different settings are not comparable.
+For a fixed setting, the encoding is a deterministic function of the input
+computed with 64-bit integer hashing (Algorithm~\ref{alg:fpsketch-v010}),
+so it gives identical results on every platform,
+and sketches can be cached and reused.
+Our intention is to keep the encoding stable and fixed across package versions,
+and changes will be clearly communicated.
+Note that the sketches also depend on the substructure identifiers,
+so they can change if the software that generates the fingerprints (e.g.\@ RDKit) changes its identifiers.
+
+\paragraph{What happens if a sketch is all zeros?}
+%
+A sketch is zero if the fingerprint is empty,
+or (rarely, and only for very small fingerprints) if its rungs cancel out in every block.
+In that case $\Tdot$ is $0/0$.
+The code in \S\ref{sec:fpsketch} avoids this by adding a small $\epsilon$ to every dot product.
+This is exactly $\Tdot$ applied to the sketches augmented with one extra coordinate equal to $\sqrt{\epsilon}$,
+so the resulting matrix is still positive semi-definite (Claim~\ref{claim:t-tdot-are-pd}).
+With this change, a zero sketch has similarity $1$ with itself and approximately $0$ with every other molecule,
+and all other similarities change by only $O(\epsilon / U)$.
+
+\paragraph{Can I use non-integer counts or weighted fingerprints?}
+%
+Not directly, since the unary encoding requires integer counts.
+There are two workarounds.
+First, per-feature (or per-fingerprint-type) weights can be applied after the unary encoding,
+which gives an estimate of the weighted similarity $T_w$ (Appendix~\ref{sec:differentiability}).
+Second, real-valued inputs can be scaled by a constant $q$ and rounded to integers.
+Since $T$ is invariant to scaling both inputs, this approximates $T$ of the original vectors,
+with a rounding error that shrinks as $q$ grows, but an encoding cost that grows linearly with $q$.
+Weighted MinHash methods such as ICWS (\S\ref{sec:rw:minhash}) handle real-valued inputs natively.
+
+\paragraph{What about fingerprints with very large counts?}
+%
+The accuracy of \texttt{fpsketch} does not depend on the size of the counts:
+the leading-order error depends only on the fractions $(T, \pi_x, \pi_y)$, which are unchanged by scaling all counts
+(remarks after Corollary~\ref{cor:fpsketch-uniform}).
+However, encoding takes $O(d + m\|\mathbf{x}\|_1)$ time (Appendix~\ref{sec:fpsketch-complexity}),
+so very large counts make encoding slower.
+If this is a problem, counts can be capped at a maximum value before encoding.
+This reduces the encoding cost, but changes the quantity being estimated to $T$ of the capped fingerprints.
+
+\paragraph{Can sketches be stored and multiplied in low precision?}
+%
+Probably, although we have not tested this.
+Before the final rescaling by $1/\sqrt{m}$, every entry of a sketch is an integer:
+a sum of $\pm 1$ terms whose magnitude is typically much smaller than the total count, because of the random signs.
+Since $\Tdot$ is invariant to multiplying every vector by the same constant, the rescaling can be omitted,
+and the sketches can be stored exactly as 8- or 16-bit integers in most cases.
+Multiplying them in reduced precision (e.g.\@ \texttt{float16} or \texttt{bfloat16} with \texttt{float32} accumulation)
+should introduce errors that are small compared with the sketching error, but we have not verified this.
+
+\paragraph{Can encoding be done on a GPU?}
+%
+In principle yes: each rung is hashed independently and added to the output with a scatter-add,
+which parallelizes well.
+However, we do not implement this.
+Fingerprints are usually generated on CPU (e.g.\@ with RDKit), and for large $n$ the cost is dominated by
+the $O(n^2 d)$ similarity computation rather than encoding (Appendix~\ref{sec:expt-appendix-timing}).
+
+\paragraph{Does \texttt{fpsketch} work for other fingerprints, or for non-molecular data?}
+%
+Yes. \texttt{fpsketch} only requires a sparse mapping from integer feature identifiers to non-negative integer counts,
+and makes no assumption about what the features represent.
+It can therefore be applied to any count fingerprint (not only those from RDKit),
+and to non-molecular data such as bag-of-words or $k$-mer counts.
+The error bounds of Appendix~\ref{sec:fpsketch-theory} do not depend on the data.
+
+\subsubsection{Results and extensions}
+
+\paragraph{Why does \texttt{fpsketch} not give better downstream predictions than less accurate approximations?}
+%
+Appendix~\ref{sec:expt-appendix-downstream} shows that, despite having lower RMSE than folding and Sort \& Slice,
+\texttt{fpsketch} kernels lose at least as much predictive performance relative to the exact kernel.
+We have not investigated this carefully, but we speculate that it is because the \emph{structure}
+of the error matters more than its size.
+\begin{itemize}
+  \item The errors of folding and Sort \& Slice are mostly systematic:
+        they replace $T$ by a slightly different, deterministic similarity,
+        whose inflation is approximately an affine function of $T$ (Figure~\ref{fig:spectral})
+        and can be absorbed by the GP's mean and kernel amplitude.
+        \texttt{fpsketch}'s errors are instead random and pair-specific,
+        so they act like noise added to the kernel matrix, which cannot be absorbed in this way.
+  \item Sort \& Slice in particular was designed to improve downstream prediction \citep{dablander2024sort},
+        and discarding rare substructures may act as a useful form of regularization.
+\end{itemize}
+The downstream gap shrinks as $d$ increases, and since a larger $d$ is cheap for \texttt{fpsketch},
+we recommend using a larger $d$ than for other methods.
+
+\paragraph{Can \texttt{fpsketch} be combined with scalable GP methods?}
+%
+Yes. Methods based on inducing points need only kernel evaluations,
+such as the $n \times M$ matrix between the data and $M$ inducing points,
+which \texttt{fpsketch} computes with a single matrix multiplication.
+Unlike TRF (\S\ref{sec:rw:trf}), however, the \texttt{fpsketch} kernel is not a linear kernel in its features,
+so it does not directly allow $O(nd^2)$ weight-space inference.
+One possibility would be to apply random features for $\Tdot$ on real-valued vectors \citep{tripp2023tanimoto}
+to the \texttt{fpsketch} vectors, but we have not explored this.
+
+\paragraph{Why is the default $m = 4$, if $m$ does not affect the RMSE?}
+%
+The number of blocks $m$ does not affect the bias or variance to leading order (Proposition~\ref{prop:moments}),
+but concatenating several CountSketches is a standard way to lighten the tail of the error distribution
+(sparse Johnson--Lindenstrauss constructions; Appendix~\ref{sec:related-work-appendix}).
+Empirically, $m = 4$ slightly lightens the extreme tail of the error compared with $m = 1$ for small fingerprints at large $d$,
+at the cost of encoding that is about 4 times slower (Appendix~\ref{sec:expt-appendix-m}).
+We chose $m = 4$ as a conservative default; $m = 1$ is a reasonable choice if encoding time matters.
+
+\end{aiwritten}

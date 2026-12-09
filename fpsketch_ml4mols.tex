@@ -1,0 +1,1538 @@
+\documentclass{article}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2026
+
+% The authors should use one of these tracks.
+% Before accepting by the NeurIPS conference, select one of the options below.
+% 0. "default" for submission
+% \usepackage[dblblindworkshop]{neurips_2026}
+% the "default" option is equal to the "main" option, which is used for the Main Track with double-blind reviewing.
+% 1. "main" option is used for the Main Track
+%  \usepackage[main]{neurips_2026}
+% 2. "position" option is used for the Position Paper Track
+%  \usepackage[position]{neurips_2026}
+% 3. "eandd" option is used for the Evaluations & Datasets Track
+ % \usepackage[eandd]{neurips_2026}
+% 4. "creativeai" option is used for the Creative AI Track
+%  \usepackage[creativeai]{neurips_2026}
+% 5. "sglblindworkshop" option is used for the Workshop with single-blind reviewing
+ % \usepackage[sglblindworkshop]{neurips_2026}
+% 6. "dblblindworkshop" option is used for the Workshop with double-blind reviewing
+%  \usepackage[dblblindworkshop]{neurips_2026}
+% 7. "education" option is used for the Education Track
+%  \usepackage[education]{neurips_2026}
+
+
+% After being accepted, the authors should add "final" behind the track to compile a camera-ready version.
+% 1. Main Track
+ % \usepackage[main, final]{neurips_2026}
+% 2. Position Paper Track
+%  \usepackage[position, final]{neurips_2026}
+% 3. Evaluations & Datasets Track
+ % \usepackage[eandd, final]{neurips_2026}
+% 4. Creative AI Track
+%  \usepackage[creativeai, final]{neurips_2026}
+% 5. Workshop with single-blind reviewing
+%  \usepackage[sglblindworkshop, final]{neurips_2026}
+% 6. Workshop with double-blind reviewing
+ \usepackage[dblblindworkshop, final]{neurips_2026}
+% Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote.
+% For workshops (5., 6.), the authors should add the name of the workshop, "\workshoptitle" command is used to set the workshop title.
+\workshoptitle{ML4Molecules}
+% 7. Education Track
+% \usepackage[education, final]{neurips_2026}
+
+% "preprint" option is used for arXiv or other preprint submissions
+ % \usepackage[preprint]{neurips_2026}
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2026}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{graphicx}       % include images
+\usepackage{amsmath}        % math environments, \text in math mode
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{amsthm}         % theorem environments and proofs
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{todonotes}
+\usepackage{algorithm}      % floating algorithm environment
+\usepackage{algpseudocode}  % pseudocode typesetting
+\usepackage{chngcntr}
+\usepackage{pifont}
+\usepackage{float}
+\usepackage{fancyvrb}
+\usepackage[most]{tcolorbox} % callout boxes
+\usepackage{placeins}       % \FloatBarrier: keep appendix figures in their subsection
+
+% Warning-style callout box. Usage: \begin{callout}{Title} ... \end{callout}
+\newtcolorbox{callout}[1]{
+  enhanced,
+  colback=orange!8,
+  colframe=orange!85!black,
+  boxrule=0pt,
+  leftrule=3pt,
+  arc=0pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  fonttitle=\bfseries,
+  coltitle=orange!55!black,
+  title={#1},
+  attach title to upper,
+  after title={\par\smallskip},
+  before skip=8pt, after skip=8pt,
+}
+
+% Python code box with syntax highlighting. Uses tcolorbox's listings library
+% (already loaded by [most]), so no extra packages. Usage: \begin{pycode} ... \end{pycode}
+\definecolor{codebg}{RGB}{248,248,250}
+\definecolor{codeframe}{RGB}{200,200,210}
+\definecolor{codekw}{RGB}{0,92,170}
+\definecolor{codecomment}{RGB}{110,120,130}
+\definecolor{codestr}{RGB}{163,21,21}
+\lstdefinestyle{pycode}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestr},
+  columns=fixed, basewidth=0.5em, keepspaces=true,  % keep comment columns aligned
+  aboveskip=0pt, belowskip=0pt,
+  showstringspaces=false, upquote=true,
+  deletekeywords={float}, deletekeywords=[2]{float}, morekeywords={None},
+  emph={torch,fpsketch}, emphstyle=\color{codekw},
+}
+\newtcblisting{pycode}{
+  enhanced, listing only,
+  listing options={style=pycode},
+  colback=codebg, colframe=codeframe,
+  boxrule=0.4pt, arc=2pt,
+  left=6pt, right=6pt, top=2pt, bottom=2pt,
+  before skip=6pt, after skip=6pt,
+}
+
+% AI-written text: violet bar in the left margin. Set \markaifalse to hide all marks.
+% Usage: \begin{aiwritten} ... \end{aiwritten} (no floats inside).
+% For the bar without the inline label: \begin{aiwritten}[before upper={}]
+\newif\ifmarkai
+\markaitrue
+\ifmarkai
+  \newtcolorbox{aiwritten}[1][]{
+    enhanced, blanker, breakable,
+    grow to left by=8pt, left=8pt,  % bar sits in the margin; text width is unchanged
+    borderline west={2pt}{0pt}{violet},
+    before upper={{\sffamily\scriptsize\color{violet}[AI-written]}\space},
+    parbox=false,                   % keep normal paragraph spacing
+    #1
+  }
+\else
+  \newenvironment{aiwritten}[1][]{}{}
+\fi
+
+% Custom math
+\newcommand{\Tdot}{T_{\text{dot}}}
+\newcommand{\That}{\hat{T}}
+\newcommand{\Tfold}{T_{\mathrm{fold}}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\1}{\mathbf{1}}
+
+% Experimental results quoted in the text. Every number comes from
+% experiments/tables/numbers.tex, generated by experiments/make_numbers.py
+% from the result CSVs: \res{key} prints it (a red ??key if it is missing).
+\newcommand{\res}[1]{\ifcsname res:#1\endcsname\csname res:#1\endcsname\else\textbf{\textcolor{red}{??#1}}\fi}
+\IfFileExists{experiments/tables/numbers.tex}{\input{experiments/tables/numbers.tex}}{}
+
+% Theorem environments (used in the theory appendix)
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{claim}[theorem]{Claim}
+
+% Nice-looking yes/no entries for tables
+\newcommand{\yes}{\ding{51}}
+\newcommand{\no}{\ding{55}}
+
+% Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote. 
+\title{\texttt{fpsketch}: GPU-friendly min-max Tanimoto similarity for count fingerprints}
+
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to break the
+% lines. Using \AND forces a line break at that point. So, if LaTeX puts 3 of 4
+% authors names on the first line, and the last on the second line, try using
+% \AND instead of \And before the third author name.
+
+
+\author{%
+  Austin Tripp \\
+  \texttt{www.austintripp.ca}
+}
+
+
+\begin{document}
+
+
+\maketitle
+
+
+\begin{abstract}
+Molecular fingerprints represent a molecule as a sparse, high-dimensional vector of substructures,
+and are usually compared using Tanimoto similarity. For \emph{binary} fingerprints, Tanimoto similarity
+can be written in terms of dot products, so all pairwise similarities can be computed with a single
+matrix multiplication on a GPU. For \emph{count} fingerprints, however, the standard min-max form of
+Tanimoto similarity has no such formulation, and applying the dot-product formula to counts gives a
+different similarity.
+In this paper we introduce \texttt{fpsketch}, which combines CountSketch with a unary encoding of counts
+to map each fingerprint to a fixed-size dense vector whose dot products are unbiased estimates of the
+quantities in min-max Tanimoto similarity. The error of the resulting similarities shrinks with the sketch
+dimension $d$, and does not grow with the number of substructures in the fingerprint.
+Experimentally, \texttt{fpsketch} lies on the Pareto front of speed and accuracy across a wide range of accuracy levels.
+\texttt{fpsketch} is publicly available on
+\href{https://pypi.org/project/fpsketch/}{PyPI}
+and
+\href{https://github.com/AustinT/fpsketch}{GitHub}.
+
+\end{abstract}
+
+\section{Introduction}
+
+Molecular fingerprints are a widely-used representation of molecules for machine learning \citep{yang2022concepts}.
+Almost all fingerprints are sparse high-dimensional vectors with two variants: a \emph{binary} variant
+whose non-zero entries record the \emph{presence} of certain substructures,
+and a \emph{count} variant which also records the number of times each substructure occurs.
+Although binary fingerprints have been more popular historically,
+recent work has shown that count fingerprints tend to lead to better performance in downstream tasks \citep{huber2026count}.
+
+Fingerprints are typically compared using \emph{Tanimoto similarity},
+defined as
+\begin{equation}
+  T(\mathbf{x}, \mathbf{y}) = \frac{\sum_i \min(x_i, y_i)}{\sum_i \max(x_i, y_i)}
+  \ ,
+  \qquad
+  \mathbf{x},\mathbf{y}\in\mathbb{R}^D
+  \ .
+  \label{eq:tanimoto-minmax}
+\end{equation}
+Machine learning algorithms such as Gaussian processes (GPs) require large matrices of Tanimoto similarities
+to be computed (e.g.\@ between every pair of molecules from the training set).
+Unfortunately, the combination of sparse high-dimensional inputs
+and element-wise min/max operations makes Equation~\ref{eq:tanimoto-minmax} difficult to implement efficiently on a GPU.
+
+In this paper we describe \texttt{fpsketch}, a GPU-friendly algorithm and python package to approximate
+large matrices of Tanimoto similarities.
+\texttt{fpsketch} is essentially a combination of CountSketch \citep{charikar2002finding,weinberger2009featurehashing}
+and a unary encoding of count fingerprints.
+Compared to alternative methods for approximating Tanimoto similarities,
+the key advantages of \texttt{fpsketch} are a fast computation time,
+% NOTE: "lower bias" is relative to folding / Sort & Slice only; weighted MinHash and TRF are exactly unbiased
+% (fpsketch has O(1/d) bias). Left as is for readability.
+lower bias, and some differentiability with respect to feature weights.\footnote{
+  Table~\ref{tab:methods} shows a more detailed comparison.
+}
+\texttt{fpsketch} is available as an open source python package on 
+\href{https://pypi.org/project/fpsketch/}{PyPI}.
+
+\section{Background}
+\label{sec:background}
+
+\paragraph{Compressing sparse fingerprints}
+%
+Fingerprints such as ECFP \citep{rogers2010ecfp} typically have one dimension per substructure,
+making them incredibly sparse and high-dimensional.
+Common practice is to compress them to a fixed lower dimension $d$ before use,
+allowing the fingerprints to be stored as (GPU-friendly) dense vectors.
+The most common kind of compression is \emph{folding}, which hashes substructures
+into $d$ bins and sums them. Distinct substructures which share a bin are called \emph{collisions},
+and collisions tend to increase Tanimoto similarity values \citep{virany2025hash}.
+\emph{Sort \& slice} tries to avoid collisions by instead keeping the $d$ most frequent substructures
+in a reference set and dropping the rest \citep{dablander2024sort}.
+These methods are illustrated in Figure~\ref{fig:toy-example}.
+
+\paragraph{Dot product Tanimoto}
+%
+For binary variables $x,y\in\{0, 1\}$, $\min\left(x,y\right) = xy$ and $\max\left(x, y\right)=x^2+y^2-xy$.
+This allows Tanimoto similarity for binary fingerprints to be written as
+\begin{equation}
+  \Tdot(\mathbf{x}, \mathbf{y})
+  =
+  \frac
+    {\mathbf{x} \cdot \mathbf{y}}
+    {
+      \|\mathbf{x}\|^2
+      +
+      \|\mathbf{y}\|^2
+      -
+      \mathbf{x} \cdot \mathbf{y}
+    }
+    \ .
+  \label{eq:tanimoto-dot}
+\end{equation}
+Equation~\ref{eq:tanimoto-dot} is incredibly GPU-friendly: because it involves only inner products
+it can be efficiently vectorized using matrix multiplication (unlike Equation~\ref{eq:tanimoto-minmax}).
+However, for \emph{count} fingerprints $T(\mathbf{x},\mathbf{y}) \neq \Tdot(\mathbf{x}, \mathbf{y})$
+in general. In particular, $\Tdot$ overweights higher counts, because a substructure occurring $n$
+times contributes $n^2$ to the denominator of Equation~\ref{eq:tanimoto-dot} but only $n$ in Equation~\ref{eq:tanimoto-minmax}.
+
+\section{The \texttt{fpsketch} algorithm}
+\label{sec:fpsketch}
+
+The ingredients from \S\ref{sec:background} suggest a tempting recipe for GPU-friendly
+Tanimoto similarity calculation.
+Assuming fingerprints $\mathbf{x}_1, \ldots, \mathbf{x}_n\in\mathbb{R}^D$,
+use a fast transform function $\varphi:\mathbb{R}^D\mapsto\mathbb{R}^d$
+to create dense compressed fingerprints $\mathbf{z}_i = \varphi(\mathbf{x}_i)$.
+Then, use $\Tdot(\mathbf{z}_i, \mathbf{z}_j)$
+as an approximation of $T(\mathbf{x}_i, \mathbf{x}_j)$.
+Folding is an obvious candidate for $\varphi$ in this recipe.
+Although it is fast, the resulting approximation is not very accurate,
+both because hash collisions systematically increase similarity values
+and because $\Tdot$ overweights larger counts for count fingerprints.
+
+\texttt{fpsketch} is essentially a modified $\varphi$ such that the approximation
+$T(\mathbf{x}_i, \mathbf{x}_j) \approx \Tdot(\mathbf{z}_i, \mathbf{z}_j)$
+holds much more accurately. It combines two simple ideas to make this work:
+
+\begin{enumerate}
+  \item \textbf{Unary encoding:}
+        We rewrite the input count vector as a higher dimensional binary vector,
+        such that a count of $c$ becomes $c$ binary features (i.e.\@ ``first copy'', ``second copy'', $\ldots$, ``$c$th copy'').
+        We call this rewrite \emph{unary encoding} (also known as \emph{thermometer encoding}), $u$.
+        For substructure $i$, two molecules will share exactly $\min(x_i, y_i)$ binary features.
+        Therefore $u$ preserves Tanimoto similarities
+        \begin{equation*}
+          T(\mathbf{x},\mathbf{y}) = T\left(u(\mathbf{x}), u(\mathbf{y})\right)
+          \ .
+        \end{equation*}
+        Furthermore, because $u(\cdot)$ is a \emph{binary} vector,
+        $\Tdot$ can be used instead of $T$ (recall equations~\ref{eq:tanimoto-minmax} and \ref{eq:tanimoto-dot} are equal for binary vectors).
+        Appendix~\ref{app:unary-derivation} works through an example.
+  \item \textbf{CountSketch:}
+        CountSketch \citep{charikar2002finding,weinberger2009featurehashing} is essentially folding but with a random sign:
+        each feature is hashed to one of $d$ bins and added, but with a random sign of $\pm 1$.
+        A hash collision is then equally likely to add or cancel, unlike folding where collisions only add.
+        This property allows CountSketch to be an unbiased estimator of dot products:
+        \begin{equation*}
+          \mathbb{E}\left[
+            \mathrm{CountSketch}\left(\mathbf{x}\right)
+            \cdot
+            \mathrm{CountSketch}\left(\mathbf{y}\right)
+          \right]
+          =
+          \mathbf{x} \cdot \mathbf{y}
+          \ .
+        \end{equation*}
+\end{enumerate}
+
+\texttt{fpsketch} is essentially\footnote{
+  More precisely it concatenates $m$ independent $(d/m)$-dimensional CountSketches
+  to lighten the tail of the approximation error.
+  See Appendix~\ref{sec:fpsketch-appendix}
+  for a more precise description of \texttt{fpsketch}.
+}
+$\mathbf{z}=\varphi(\mathbf{x}) = \mathrm{CountSketch}\left(u(\mathbf{x})\right)$
+(see Figure~\ref{fig:unary-example} for an illustration).
+
+\paragraph{Approximation accuracy:}
+%
+\texttt{fpsketch} achieves 
+$T(\mathbf{x}_i, \mathbf{x}_j) \approx \Tdot(\mathbf{z}_i, \mathbf{z}_j)$
+because the unary encoding $u(\cdot)$ allows $\Tdot$ to be substituted for $T$ \emph{exactly},
+and accurately approximating dot products ensures an accurate approximation of $\Tdot$.
+More precisely, to leading order in $1/d$, Tanimoto similarities estimated with a $d$-dimensional \texttt{fpsketch}
+have a bias of at most $0.26/d$ and a standard deviation of at most $0.67/\sqrt{d}$
+(Theorem~\ref{thm:fpsketch} and Corollary~\ref{cor:fpsketch-uniform}).
+For $d=1024$ this gives a bias of at most $0.0003$ and a standard deviation of at most $0.02$: small in absolute terms.
+These bounds hold for \emph{every} pair of fingerprints, regardless of how many substructures they contain.
+In contrast, the bias of folding grows linearly with the number of substructures (Proposition~\ref{prop:folding}).
+See Appendix~\ref{sec:fpsketch-theory} for precise statements and proofs.
+
+\paragraph{Computational properties:}
+%
+\texttt{fpsketch} inherits the favorable computational properties of CountSketch.
+Encoding a fingerprint $\mathbf{x}$ takes $O(d + m\|\mathbf{x}\|_1)$ time,
+where $\|\mathbf{x}\|_1$ is the total substructure count (i.e.\@ the number of non-zeros in $u(\mathbf{x})$),
+and needs only $O(d)$ memory because the sketching matrix is never stored, only recomputed from hash functions.
+There is no ``fitting'' step required and no dependence on the input fingerprint dimension $D$.
+See Appendix~\ref{sec:fpsketch-complexity} for details.
+Also, because CountSketch is a linear map, weighting the unary-encoded features before sketching
+makes \texttt{fpsketch}'s features, and the resulting similarity estimates, differentiable with respect to those weights.
+This allows, for example, per-substructure or per-fingerprint-type weights in a Tanimoto kernel to be learned by gradient descent
+(Appendix~\ref{sec:differentiability}).
+
+\paragraph{Practical usage:}
+%
+\texttt{fpsketch} runs on CPU using numpy and provides only the encoding function $\varphi$.
+Tanimoto similarities can be computed with a few lines of python. For example in \texttt{torch}:
+\begin{pycode}
+Z = torch.from_numpy(fpsketch.encode_mols(mols, dim=1024)).float().to("cuda")  # or "mps"
+D = Z @ Z.T + 1e-6;  diag = D.diagonal()      # 1e-6 avoids 0/0 for all-zero sketches
+K = D / (diag[:, None] + diag[None, :] - D)   # n x n, approximately min-max Tanimoto
+\end{pycode}
+
+\section{Related work}
+\label{sec:related-work-main-text}
+
+Many prior works have studied the approximation of Tanimoto similarities.
+We compare them with \texttt{fpsketch} in Table~\ref{tab:methods}.
+%
+The closest methods to \texttt{fpsketch}, combining either Sort \& Slice or folding with $T$ or $\Tdot$,
+all have poorer accuracy. Sort \& Slice also requires fitting to a reference dataset.
+%
+\citet{swamidass2007mathematical} propose a correction to the similarity value after folding
+(``S--B correction'' in Table~\ref{tab:methods}),
+but this correction is only applicable to binary fingerprints,
+and the corrected similarities are not a positive definite kernel.
+%
+Weighted MinHash \citep{ioffe2010improved} and Tanimoto Random Features \citep{tripp2023tanimoto}
+are both hash-based methods with similar accuracy guarantees,
+but their encoding cost grows with $d$ and they are not at all differentiable with respect to feature weights.
+%
+Appendix~\ref{sec:related-work-appendix} discusses these works (and others) in more detail.
+
+% NOTE: could hypothetically add speed to table, but it's not a clean yes/no so I decided not to add it
+\begin{table}[h]
+  \caption{
+    Comparison of methods to compute Tanimoto similarity of compressed fingerprints.
+    ``GPU'' means efficient on GPU; ``no fit'' means it does not require training data;
+    ``PD'' means positive semi-definite kernel.
+    Further details in Appendix~\ref{sec:related-work-appendix}:
+    \ref{sec:related-work-appendix:criteria} explains the table criteria more precisely
+    and \ref{sec:related-work:detailed-method-comparison} reviews each method in detail.
+  }
+  \label{tab:methods}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lcccccccc}
+    \toprule
+    method 
+    & counts 
+    & GPU
+    % ===
+    % one category: accuracy
+    & consistent
+    & low bias 
+    & uniform acc. 
+    % ===
+    % one category: nice to have features
+    & no fit
+    & differentiable
+    & PD
+    \\
+    \midrule
+    % folding + T
+    folding + $T$
+    & \yes  % counts
+    & \no % GPU-friendly
+    & \yes % consistent
+    & \no % low bias
+    & \no % unif acc
+    & \yes % no fitting
+    & \yes % differentiable
+    & \yes % PD
+    \\
+    % same but with Tdot
+    folding + $\Tdot$
+    & \yes  % counts
+    & \yes % GPU-friendly
+    & \no % consistent
+    & \no % low bias
+    & \no % unif acc
+    & \yes % no fitting
+    & \yes % differentiable
+    & \yes % PD
+    \\
+    % sort&slice+ T
+    Sort \& Slice + $T$
+    & \yes  % counts
+    & \no % GPU-friendly
+    & \no % consistent
+    & \no % low bias
+    & \no % unif acc
+    & \no % no fitting
+    & \yes % differentiable
+    & \yes % PD
+    \\
+    % same but with Tdot
+    Sort \& Slice + $\Tdot$
+    & \yes  % counts
+    & \yes % GPU-friendly
+    & \no % consistent
+    & \no % low bias
+    & \no % unif acc
+    & \no % no fitting
+    & \yes % differentiable
+    & \yes % PD
+    \\
+    % SB correction
+    % GPU: intersections are a matmul of folded bits, then elementwise logs (same structure as Tdot).
+    % consistent: collisions vanish as d -> infinity and the correction tends to the identity.
+    % low bias: |bias| <= 0.001 at d=1024 (but saturates at d=128 on the giant fp).
+    % unif acc: by the delta method the relative SD of the corrected bit count is
+    %   sqrt((e^lam - 1 - lam)/d)/lam with lam = (true bits)/d, so error grows with fp size at fixed d,
+    %   and the estimate is undefined once every bin is occupied.
+    % differentiable: input must be a binary vector, so feature weights are not defined.
+    % PD: Gram matrix indefinite on ZINC (n=5000), see Appendix D (sec:expt-appendix-sb).
+    folding + S--B correction
+    & \no  % counts
+    & \yes % GPU-friendly
+    & \yes % consistent
+    & \yes % low bias
+    & \no % unif acc
+    & \yes % no fitting
+    & \no % differentiable
+    & \no % PD
+    \\
+    % weighted MinHash
+    weighted MinHash
+    & \yes  % counts
+    & \no % GPU-friendly
+    & \yes % consistent
+    & \yes % low bias
+    & \yes % unif acc
+    & \yes % no fitting
+    & \no % differentiable
+    & \yes % PD
+    \\
+    % Tanimoto random features
+    Tanimoto Random Features
+    & \yes  % counts
+    & \yes % GPU-friendly
+    & \yes % consistent
+    & \yes % low bias
+    & \yes % unif acc
+    & \yes % no fitting
+    & \no % differentiable
+    & \yes % PD
+    \\
+    % fpsketch, with midrule to highlight it
+    \midrule
+    \textbf{\texttt{fpsketch}} 
+    & \yes  % counts
+    & \yes % GPU-friendly
+    & \yes % consistent
+    & \yes % low bias
+    & \yes % unif acc
+    & \yes % no fitting
+    & \yes % differentiable
+    & \yes % PD
+    \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Experiments}
+\label{sec:experiments}
+
+Here we test whether \texttt{fpsketch} does what its construction promises:
+estimate $T$ accurately for fingerprints of any size, at the cost of a matrix multiplication.
+Appendix~\ref{sec:experiments-appendix} gives the full protocol and many additional results.
+
+\paragraph{Data}
+All experiments use \res{n-eval} molecules sampled at random from ZINC250k \citep{gomezbombarelli2018automatic,irwin2012zinc},
+plus a disjoint sample of \res{n-fit} molecules used only to fit Sort \& Slice
+(Appendix~\ref{sec:expt-appendix-data}).
+
+\paragraph{Fingerprints}
+We use two count fingerprints:
+ECFP4 (a standard default, with a median of \res{data-ecfp4-mediannnz} substructures and a median total count of \res{data-ecfp4-medianmass} per molecule),
+and a ``giant'' fingerprint that merges ECFP12, FCFP12, atom-pair, topological-torsion and RDKit path fingerprints
+(median \res{data-giant-mediannnz} substructures and total count \res{data-giant-medianmass}).
+The giant fingerprint stands in for the larger fingerprints that a cheap similarity would make practical.
+Binary versions of both fingerprints are studied in Appendix~\ref{sec:expt-appendix-accuracy}.
+
+\paragraph{Baselines}
+We compare \texttt{fpsketch} (the published package, $m = \res{m-default}$) with
+folding (with $T$ and with $\Tdot$),
+Sort \& Slice + $T$ \citep{dablander2024sort},
+two weighted MinHash estimators
+(MinHash over the unary encoding, labeled ``MinHash'', and ICWS \citep{ioffe2010improved}),
+and Tanimoto Random Features (TRF) \citep{tripp2023tanimoto}.
+For MinHash, ICWS and TRF, $d$ is the number of hash samples.
+All baselines are re-implemented by the author, based on the published code but adapted for speed
+(Appendix~\ref{sec:expt-appendix-implementation}).
+Every randomized method is run with \res{seeds-acc} hash seeds:
+we compute each metric separately for each seed and report the mean over seeds.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/accuracy_count.pdf}
+  \caption{Accuracy of the estimated similarities of all pairs of the \res{n-eval} molecules, for count fingerprints.
+  Left: mean signed error (symmetric log scale). Right: RMSE.
+  Lines show the mean over seeds and bands the range over seeds.}
+  \label{fig:accuracy-count}
+\end{figure}
+
+\subsection{\texttt{fpsketch} accurately estimates similarities}
+\label{sec:expt-accuracy}
+
+Figure~\ref{fig:accuracy-count} shows the mean signed error and the RMSE
+of the estimated similarities of all pairs of molecules, as a function of $d$.
+We highlight three findings.
+
+\textbf{\texttt{fpsketch} has low bias.}
+Its mean signed error is at most \res{acc-ecfp4-count-fpsketch-maxabsbias} (ECFP4)
+and \res{acc-giant-count-fpsketch-maxabsbias} (giant) in magnitude at every $d$,
+and most of this is an offset that is shared by all pairs for a given seed, rather than a bias
+(Appendix~\ref{sec:expt-appendix-seeds}).
+Folding and Sort \& Slice instead inflate similarities:
+at $d = 128$, folding + $T$ overestimates $T$ by \res{acc-ecfp4-count-foldtmm-128-bias} on average on ECFP4
+and by \res{acc-giant-count-foldtmm-128-bias} on the giant fingerprint.
+Folding + $\Tdot$ computes the wrong similarity for counts, so its error does not vanish as $d$ grows.
+
+\textbf{\texttt{fpsketch}'s accuracy does not depend on the fingerprint.}
+Its RMSE falls as $1/\sqrt{d}$ and is almost the same for both fingerprints
+(\res{acc-ecfp4-count-fpsketch-1024-rmse} on ECFP4 and \res{acc-giant-count-fpsketch-1024-rmse} on the giant fingerprint at $d = 1024$),
+even though the giant fingerprint has \res{data-nnz-ratio} times as many substructures,
+as predicted by Theorem~\ref{thm:fpsketch}.
+By contrast, folding and Sort \& Slice degrade on the larger fingerprint:
+on ECFP4, folding + $T$ is more accurate than \texttt{fpsketch} from $d = \res{acc-ecfp4-count-foldtmm-beats-fpsketch-from}$,
+but on the giant fingerprint its RMSE at $d = 1024$ is \res{acc-giant-count-foldtmm-1024-over-fpsketch} times that of \texttt{fpsketch}
+(Sort \& Slice: \res{acc-giant-count-sortslicetmm-1024-over-fpsketch} times).
+
+\textbf{MinHash is the most accurate per sample, at a high cost.}
+MinHash and ICWS have the lowest RMSE at every $d$:
+\texttt{fpsketch}'s RMSE is \res{acc-giant-count-fpsketch-over-minhash-min}--\res{acc-giant-count-fpsketch-over-minhash-max} times that of MinHash
+on the giant fingerprint.
+TRF, which is computed from the same hash samples as MinHash, is the least accurate of the low-bias methods.
+However, the next section will show that MinHash's samples are much more expensive to compute than \texttt{fpsketch}'s features.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/pareto.pdf}
+  \caption{RMSE against run time for the \res{n-eval} molecules with the giant count fingerprint.
+  Each line is one method with $d$ from 128 to 8192 (marker size grows with $d$; $d = 1024$ is circled).
+  Left: total time, i.e.\@ encoding (CPU) plus similarity matrix (\res{time-device-short}).
+  Right: encoding time only.
+  Grey: Pareto front over all configurations. Black: time to compute exact $T$.}
+  \label{fig:pareto}
+\end{figure}
+
+\subsection{\texttt{fpsketch} is fastest for its level of accuracy}
+\label{sec:expt-speed}
+
+Figure~\ref{fig:pareto} plots the RMSE of every method and $d$ against its run time
+for the \res{n-eval} molecules with the giant fingerprint,
+where the cost of computing similarities matters most.
+% NOTE: this analysis does not follow automatically
+Essentially three methods lie on the Pareto frontier in the left subfigure:\footnote{
+  Strictly, TRF with $d = 128$ and MinHash with $K = 2048$ are also on the front,
+  but only barely, and only at a single $d$ each.
+}
+folding + $\Tdot$ (fastest but very inaccurate),
+\texttt{fpsketch} (fast and quite accurate),
+and exact $T$ calculation (slow but perfect accuracy).
+% NOTE: not like-for-like: exact T is single-threaded scipy on CPU, while fpsketch's similarity step runs on MPS.
+% A multi-threaded (8-core) or GPU sparse exact T would shrink this speed-up. Stated only in the caption of
+% fig:timing (Appendix D.4) and the FAQ ("We did not benchmark sparse GPU implementations").
+Computing exact $T$ takes \res{time-giant-count-exact}\,s,
+whereas \texttt{fpsketch} with $d = 1024$ takes \res{time-giant-count-fpsketch-1024-total}\,s,
+and this advantage grows with the number of molecules $n$
+(\res{scale-500-exact-over-fpsketch} times faster for $n = \res{scale-n-min}$,
+\res{scale-5000-exact-over-fpsketch} times faster for $n = \res{scale-n-max}$).
+Compared to \texttt{fpsketch},
+folding + $T$ and Sort \& Slice are similarly fast but much less accurate,
+and TRF is less accurate and, except at small $d$, slower.
+MinHash is more accurate at the same $d$, but much slower:
+\texttt{fpsketch} with $d = 8192$ is about as accurate as MinHash with $K = 2048$
+but takes \res{time-giant-count-fpsketch-8192-total}\,s instead of \res{time-giant-count-minhash-2048-total}\,s.
+
+The right sub-figure shows the encoding time only, showing that \texttt{fpsketch}'s encoding
+time is nearly constant in $d$, while the cost of MinHash (+ ICWS) and TRF grows linearly.
+Appendix~\ref{sec:expt-appendix-timing} provides more detail,
+including the encoding and similarity times separately for each fingerprint and device.
+
+\subsection{Additional experiments}
+
+Appendix~\ref{sec:experiments-appendix} contains many additional results.
+Some highlights:
+\begin{itemize}
+  \item Results for binary fingerprints are similar to those for count fingerprints (\ref{sec:expt-appendix-accuracy}).
+        The S--B correction is about as accurate as \texttt{fpsketch} on binary ECFP4,
+        but fails on the binary giant fingerprint at small $d$, where almost every bin is occupied,
+        and its similarity matrices have negative eigenvalues (\ref{sec:expt-appendix-sb}).
+  \item For a fixed seed, the errors of all pairs share an offset,
+        whose SD over seeds (\res{off-ecfp4-all-fpsketch-128-sd} on ECFP4 at $d = 128$) is much larger than the bias
+        (\ref{sec:expt-appendix-seeds}).
+        MinHash behaves the same way.
+  \item The theory of Appendix~\ref{sec:fpsketch-theory} accurately predicts
+        the standard deviation of \texttt{fpsketch}'s error for individual pairs of real molecules
+        (median ratio of empirical to predicted SD: \res{thy-ecfp4-all-fpsketch-1024-sdratio} on ECFP4
+        and \res{thy-giant-all-fpsketch-1024-sdratio} on the giant fingerprint at $d = 1024$),
+        as well as the shape of its bias (Appendix~\ref{sec:expt-appendix-theory}).
+  \item The number of independent sketches $m$ does not change the RMSE,
+        lightens the extreme tail of the error at large $d$,
+        and makes encoding linearly slower (Appendix~\ref{sec:expt-appendix-m}).
+  \item In downstream GP regression and SVM classification, \texttt{fpsketch} kernels give slightly worse predictions than the exact $T$ kernel,
+        and the gap shrinks with $d$ (\ref{sec:expt-appendix-downstream}).
+        The gap is not smaller than for other approximations:
+        MinHash and Sort \& Slice kernels lose less at the same $d$.
+  \item Used as raw features in a random forest, \texttt{fpsketch} vectors perform worse than folded or Sort \& Slice counts,
+        and in similarity search MinHash has the highest recall (Appendix~\ref{sec:expt-appendix-downstream}).
+\end{itemize}
+
+\section{Conclusions}
+
+\texttt{fpsketch} does one thing: it turns min-max Tanimoto similarity of count fingerprints into a dot product.
+Its estimates have low bias, their error shrinks as $1/\sqrt{d}$,
+and unlike folding or Sort \& Slice, their accuracy does not depend on the size of the fingerprint.
+Because the similarity matrix is a single matrix multiplication,
+\texttt{fpsketch} is on the Pareto front of speed and accuracy over a wide range of $d$ (Figure~\ref{fig:pareto}).
+
+% NOTE: "accuracy" throughout this section means accuracy of the similarity (kernel) values, not downstream
+% predictive accuracy. Downstream (Appendix D.8), fpsketch kernels lose at least as much as the other
+% approximations at equal d: e.g. GP Delta-Spearman on the giant fp is -0.13/-0.084/-0.032 for fpsketch vs
+% -0.17/-0.064/-0.019 for folding + T at d = 128/512/2048, so folding is better downstream for d >= 512.
+% Possible extra item for the list below (not included):
+%   "If the goal is downstream prediction at a fixed d, MinHash, Sort & Slice and (for d >= 512) folding
+%    kernels lose less relative to the exact kernel than fpsketch (Appendix D.8)."
+\texttt{fpsketch} + $\Tdot$ can therefore replace exact min-max Tanimoto wherever a full similarity matrix is needed,
+especially on a GPU.
+However, \texttt{fpsketch} is probably \emph{not} the best choice in the following circumstances:
+\begin{enumerate}
+  \item If fast matrix multiplication and differentiability are not required,
+        MinHash is preferable: it is more accurate at the same $d$.
+        Examples of such scenarios are retrieval tasks or using fixed fingerprints on a single-threaded CPU.
+  \item For regression or classification methods which use features directly,
+        features from folding or Sort \& Slice perform better than features from \texttt{fpsketch}.
+  \item For small fingerprints such as ECFP4 at large $d$, if the speed difference between $T$ and $\Tdot$ is not a concern,
+        folding is slightly more accurate than \texttt{fpsketch}.
+  \item If interpretable features are needed:
+        each \texttt{fpsketch} dimension mixes many substructures with random signs,
+        whereas each Sort \& Slice dimension is a single substructure.
+\end{enumerate}
+
+Within this scope, \texttt{fpsketch} makes two things practical that were previously impractical:
+min-max Tanimoto kernels on fingerprints far larger than ECFP4, without the accuracy loss of folding,
+% NOTE: learned weights are not demonstrated experimentally, and Table 1 marks folding and Sort & Slice as
+% differentiable too; what is new is differentiable + consistent + GPU-friendly together.
+and Tanimoto kernels whose per-feature weights can be learned by gradient descent
+(Appendix~\ref{sec:differentiability}).
+For anyone computing many Tanimoto similarities between count fingerprints,
+it is a fast, accurate and simple default.
+
+% No acknowledgements section
+% \begin{ack}
+%
+% \end{ack}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+
+% Separate figure/table numbering:
+\counterwithin{figure}{section}
+
+% ### Appendix A ###
+\section{Detailed description of \texttt{fpsketch}}
+\label{sec:fpsketch-appendix}
+
+\texttt{fpsketch} combines a standard CountSketch with unary encoding.
+A CountSketch is equivalent to a matrix multiplication with a
+sparse matrix $A$ whose non-zero elements are determined by two hash functions.
+It is implemented by simply iterating over the non-zero elements of an input
+fingerprint $\mathbf{x}$ and using the hash functions to find the corresponding
+elements of $A$.
+
+We present two versions of the algorithm.
+
+\subsection{Abstract algorithm}
+
+\begin{algorithm}[H]
+\caption{
+  Abstract implementation of \texttt{fpsketch} with generic hash function.
+}
+\label{alg:fpsketch-abstract}
+\begin{algorithmic}[1]
+\Require sparse counts $\{(i, n_i)\}$, output size $d$, blocks $m$ (default 4)
+\Require Column hash $\textproc{ColHash}$ outputting a positive integer
+\Require Sign hash $\textproc{SignHash}$ outputting $\{-1, +1\}$
+\State $z \gets \mathbf{0} \in \mathbb{R}^d$
+\State $w \gets \lfloor d/m \rfloor$ \Comment{Standard block width}
+\For{each $(i, n_i)$ with $n_i > 0$} \Comment{Iterate over features}
+  \For{$r = 0, \dots, n_i - 1$} \Comment{one iteration per unary rung}
+    \For{$j = 1, \dots, m$}
+      \If{$j=m$}
+        \State $w_j\gets w + \left(d \bmod m \right)$ \Comment{If $d$ is not divisible by $m$ add remainder to last block}
+      \Else
+        \State $w_j\gets w$
+      \EndIf
+      \State $\mathrm{col}\gets \textproc{ColHash}(j, i, r) \bmod w_j$
+      \State $\sigma\gets\textproc{SignHash}(j, i, r)$
+      \State $z\left[(j-1)w + \mathrm{col}\right] \gets z\left[(j-1)w + \mathrm{col}\right] + \sigma$
+    \EndFor
+  \EndFor
+\EndFor
+\State \Return $z / \sqrt{m}$
+\end{algorithmic}
+\end{algorithm}
+
+\clearpage
+\subsection{\texttt{fpsketch} version \texttt{0.1.0}}
+
+Algorithm~\ref{alg:fpsketch-v010} shows the specific instantiation from
+\texttt{fpsketch} version \texttt{0.1.0}.
+It uses splitmix64 as both the column and sign hash functions,
+with different pseudo-random block keys derived from a single input seed
+with SHAKE-256.
+All arithmetic is done modulo $2^{64}$.
+Feature identifiers are mixed so that consecutive integer ids get spread uniformly.
+These are then mixed with the block keys to make column and sign hashes independent across blocks.
+
+The default settings are $m=4$ and $s=0$.
+
+\begin{algorithm}[H]
+\caption{
+  \texttt{fpsketch} encoding.
+  \textproc{Mix} is the splitmix64 hash
+  and $\gamma = \texttt{0x9E3779B97F4A7C15}$ is a fixed increment constant
+  from the splitmix64 algorithm.
+  $\oplus$ is the bitwise XOR operator.
+  Differences between this and Algorithm~\ref{alg:fpsketch-abstract}
+  are highlighted in {\color{blue}blue}.
+}
+\label{alg:fpsketch-v010}
+\begin{algorithmic}[1]
+\Require sparse counts $\{(i, n_i)\}$, output size $d$, blocks $m$ (default 4)
+\Require {\color{blue}seed $s$}
+\State $z \gets \mathbf{0} \in \mathbb{R}^d$
+\State $w \gets \lfloor d/m \rfloor$ \Comment{Standard block width}
+\State {\color{blue}$(k^{\mathrm{col}}_1, k^{\mathrm{sgn}}_1, \dots, k^{\mathrm{col}}_m, k^{\mathrm{sgn}}_m) \gets \textproc{Shake256}(s)$ \Comment{$2m$ 64-bit keys}}
+\For{each $(i, n_i)$ with $n_i > 0$} \Comment{Iterate over features}
+  \For{$r = 0, \dots, n_i - 1$} \Comment{one iteration per unary rung}
+    \State {\color{blue}$\kappa \gets \textproc{Mix}(i) + r\gamma$ \Comment{key of the $(r{+}1)$-th copy of $i$}}
+    \For{$j = 1, \dots, m$}
+      \If{$j=m$}
+        \State $w_j\gets w + \left(d \bmod m \right)$ \Comment{If $d$ is not divisible by $m$ add remainder to last block}
+      \Else
+        \State $w_j\gets w$
+      \EndIf
+      \State $\mathrm{col}\gets {\color{blue} \textproc{Mix}(\kappa \oplus k^{\mathrm{col}}_j)} \bmod w_j$
+      \State $\sigma\gets {\color{blue}+1\text{ if the first bit of }\textproc{Mix}(\kappa \oplus k^{\mathrm{sgn}}_j)\text{ is 1, else }-1}$
+      \State $z\left[(j-1)w + \mathrm{col}\right] \gets z\left[(j-1)w + \mathrm{col}\right] + \sigma$
+    \EndFor
+  \EndFor
+\EndFor
+\State \Return $z / \sqrt{m}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Computational complexity of \texttt{fpsketch}}
+\label{sec:fpsketch-complexity}
+
+Let $\|\mathbf{x}\|_1=\sum_i n_i$ denote the total count of fingerprint $\mathbf{x}$,
+which is also the number of non-zero entries of its unary encoding $u(\mathbf{x})$.
+In Algorithms~\ref{alg:fpsketch-abstract} and~\ref{alg:fpsketch-v010}
+the body of the innermost loop runs exactly $m\|\mathbf{x}\|_1$ times
+(once per block for every unary rung),
+and each iteration costs $O(1)$: two hash evaluations, a modulo, and one addition.
+Initializing $z$ and the final rescaling by $1/\sqrt{m}$ each touch all $d$ entries of $z$, costing $O(d)$.
+Deriving the block keys (Algorithm~\ref{alg:fpsketch-v010}) costs $O(m)$,
+does not depend on $\mathbf{x}$, and can be shared across all fingerprints.
+Encoding a single fingerprint therefore takes
+\begin{equation*}
+  O\left(d + m\|\mathbf{x}\|_1\right)
+\end{equation*}
+time, and encoding $n$ fingerprints takes $O\left(nd + m\sum_{k=1}^n\|\mathbf{x}_k\|_1\right)$.
+The $O(d)$ term is unavoidable since the output is a dense $d$-dimensional vector.
+For comparison, folding a count fingerprint takes $O(d + \mathrm{nnz}(\mathbf{x}))$ time,
+so \texttt{fpsketch} does a factor of $m\|\mathbf{x}\|_1/\mathrm{nnz}(\mathbf{x})$ more hashing work
+(i.e.\@ $m$ times the average count of the non-zero features).
+
+The CountSketch matrix $A$ is never materialized: its entries are recomputed from the hash functions on demand.
+The memory required is therefore just $O(d)$ for the output plus $O(m)$ for the block keys,
+independent of both the input dimension $D$ and the number of fingerprints.
+
+Finally, computing the full $n\times n$ matrix of $\Tdot$ similarities from the encoded fingerprints
+$Z\in\mathbb{R}^{n\times d}$ requires one matrix multiplication $ZZ^\top$, costing $O(n^2 d)$ time and $O(n^2)$ memory,
+which is the same as for any other $d$-dimensional dense fingerprint.
+For large $n$ this step dominates the encoding cost.
+
+\subsection{Differentiability of \texttt{fpsketch}}
+\label{sec:differentiability}
+
+\texttt{fpsketch} has two parts:
+\begin{enumerate}
+  \item [(a)] \textbf{Unary encoding:}
+        This is \emph{not} differentiable. Its input is a vector of integer counts
+        and $u$ is not linear with respect to its inputs
+        (e.g.\@ $u(2) = (1, 1)$ but $u(1) + u(1) = (2, 0)$).
+  \item [(b)] \textbf{CountSketch:}
+        CountSketch is a fixed linear map $\mathbf{x}\mapsto A\mathbf{x}$,
+        where the non-zero entries of $A$ are determined by hash functions.
+        CountSketch is therefore fully differentiable with respect to its input $\mathbf{x}$.
+\end{enumerate}
+
+This means \texttt{fpsketch} can be differentiated with respect to any parameters
+introduced \emph{after} th unary encoding.
+Specifically, if 
+$g(\cdot\,; \theta)$ maps the unary encoding to another (sparse) vector indexed by rungs,
+and is differentiable in $\theta$, then
+\begin{equation*}
+  \mathbf{z}_\theta(\mathbf{x}) = A\, g\big(u(\mathbf{x}); \theta\big)
+\end{equation*}
+is differentiable in $\theta$, and so is $\Tdot(\mathbf{z}_\theta(\mathbf{x}), \mathbf{z}_\theta(\mathbf{y}))$
+(wherever its denominator is non-zero).
+Because CountSketch preserves dot products in expectation, this estimates 
+\begin{equation*}
+  \Tdot\big(g(u(\mathbf{x}); \theta), g(u(\mathbf{y}); \theta)\big)
+  \ .
+\end{equation*}
+For general $g$ this need not be a min-max Tanimoto similarity of anything,
+but for the following simple choices it is.
+
+\subsubsection{Per-feature weights}
+
+Give each feature $i$ a weight $w_i \ge 0$, and let $g$ multiply every rung of feature $i$ by $\sqrt{w_i}$.
+(In Algorithm~\ref{alg:fpsketch-abstract}, this means adding $\sigma \sqrt{w_i}$ instead of $\sigma$.)
+Two fingerprints share $\min(x_i, y_i)$ rungs of feature $i$,
+which each now contribute $w_i$ to the dot product, so
+\begin{equation*}
+  g(u(\mathbf{x})) \cdot g(u(\mathbf{y})) = \sum_i w_i \min(x_i, y_i),
+  \qquad
+  \|g(u(\mathbf{x}))\|^2 = \sum_i w_i x_i,
+\end{equation*}
+and $\Tdot$ of these vectors is exactly the \emph{weighted} min-max Tanimoto similarity
+\begin{equation*}
+  T_w(\mathbf{x}, \mathbf{y}) = \frac{\sum_i w_i \min(x_i, y_i)}{\sum_i w_i \max(x_i, y_i)} = T(w \odot \mathbf{x}, w \odot \mathbf{y}) .
+\end{equation*}
+\texttt{fpsketch} thus gives an estimate of $T_w$ that is differentiable with respect to $w$.
+The weights must be non-negative, since a shared rung always contributes the square of its entry to the dot product.
+
+\begin{callout}{Lack of theoretical guarantees}
+  The error analysis in Appendix~\ref{sec:fpsketch-theory} is not applicable to weighted fingerprints.
+  We expect analogous results hold with weight-dependent constants,
+  but this paper does not investigate this further.
+\end{callout}
+
+\subsubsection{Tied weights}
+
+A special case of per-feature weights is to tie the weights of groups of features.
+For example, if $\mathbf{x}$ concatenates $K$ fingerprint types with disjoint feature identifiers (as in the giant fingerprint from \S\ref{sec:experiments}),
+and every feature of type $k$ gets weight $\alpha_k$, then
+\begin{equation*}
+  \mathbf{z}_\alpha(\mathbf{x}) = \sum_{k=1}^K \sqrt{\alpha_k}\; \varphi\big(\mathbf{x}^{(k)}\big),
+\end{equation*}
+where $\varphi(\mathbf{x}^{(k)})$ is the ordinary \texttt{fpsketch} of the $k$-th fingerprint type (with the same seed).
+Each molecule then needs only $K$ precomputed sketches, and the weighted sketch is a cheap linear combination of them.
+This relies on the feature identifiers being disjoint: if two types shared a feature,
+the sum of their sketches would not be the sketch of their sum, because $u$ is not linear.
+
+\clearpage
+% ### Appendix B ###
+\section{Theoretical properties of \texttt{fpsketch}}
+\label{sec:fpsketch-theory}
+
+This appendix theoretically analyzes the error of Tanimoto similarities computed by \texttt{fpsketch}.
+
+\begin{enumerate}
+  \item \ref{sec:theory-notation} fixes notation used throughout this section.
+  \item \ref{sec:theory-fpsketch} presents the main results for \texttt{fpsketch}.
+  \item \ref{sec:theory-folding} states the corresponding results for folding.
+  \item \ref{sec:theory-proofs} contains all proofs.
+\end{enumerate}
+
+The key findings are:
+
+\begin{enumerate}
+  \item[a)] Tanimoto similarity estimates computed with \texttt{fpsketch}
+            have a bias of $O(1/d)$ and standard deviation of $O(1/\sqrt{d})$
+            (Theorem~\ref{thm:fpsketch} and Corollary~\ref{cor:fpsketch-uniform}).
+  \item[b)] Folding with min-max Tanimoto has a standard deviation of the same order,
+            but a bias that is always positive and
+            grows linearly with the number of substructures in the fingerprints (Proposition~\ref{prop:folding}).
+\end{enumerate}
+
+\begin{callout}{Heavy AI assistance in this section}
+  The remainder of this Appendix section (\S\ref{sec:fpsketch-theory})
+  was primarily written with AI and human-reviewed.
+  The strongest argument for the validity of the results is the experiments in Appendix~\ref{sec:expt-appendix-theory}.
+\end{callout}
+
+\begin{aiwritten}
+% B.1-B.3: setting/notation, statements of results for fpsketch and folding (no proofs)
+\input{sections/app_theory_setup_results}
+
+% B.4: proofs (moments of sketched dot products; bias/variance of fpsketch; folding)
+\input{sections/app_theory_proofs}
+
+\end{aiwritten}
+
+
+\clearpage
+% ### Appendix C ###
+\section{Related work}
+\label{sec:related-work-appendix}
+
+\subsection{Broader literature review}
+
+\paragraph{CountSketch and other sketching algorithms.}
+% Not related to fingerprints.
+\texttt{fpsketch} is based on CountSketch \citep{charikar2002finding,weinberger2009featurehashing}.
+CountSketch itself lives on a spectrum of approximate dot-product preserving transforms of the form
+$\mathbf{x}\mapsto A\mathbf{x}$, $A\in\mathbb{R}^{d\times D}$.
+These transforms generally trade off accuracy\footnote{
+  Most of these transforms have a similar variance (i.e.\@ similar RMSE):
+  what varies is the probability of larger errors (i.e.\@ higher order moments of the error distribution).
+  That is what we mean by ``accuracy'' in this paragraph.
+}
+and computation time via the sparsity of the
+transform matrix $A$.
+CountSketch, which has one non-zero element per column, is faster but among the least accurate.
+Concatenating several CountSketches is a common way to get higher accuracy
+with only a modest decrease in sparsity;
+this has been studied under the category of sparse Johnson--Lindenstrauss constructions \citep{kane2014sparser}.
+Hence \texttt{fpsketch} concatenates $m$ independent CountSketches, defaulting to $m=4$.
+
+\paragraph{Algorithms related to folding.}
+%
+Most works use folding with no kind of correction.
+\citet{swamidass2007mathematical} propose a post-hoc correction for the Tanimoto similarity
+between folded binary fingerprints (see \S\ref{sec:rw:sb}).
+The popular library \texttt{rdkit} \citep{landrum_rdkit}
+offers a ``count simulation'' option in its fingerprints,
+which return binary fingerprints whose entries indicate whether the count
+for each feature has surpassed a given threshold (e.g.\@ 1, 2, 4, 8).
+This is a compromise between a full unary encoding and a fully binary fingerprint,
+but greatly increases the dimension $d$ required to represent $k$ unique substructures,
+and does not fully capture min-max Tanimoto similarity
+(for example, a molecule with 6 and 7 counts of a substructure will be represented identically).
+
+\paragraph{Data-dependent compression.}
+%
+The idea of data-dependent compression is to use knowledge of what kinds of inputs
+will be compressed to compress them more accurately.
+Sort \& Slice (\S\ref{sec:rw:sortslice}) and SCISSORS (\S\ref{sec:rw:scissors})
+are two examples.
+The disadvantages of data-dependent approaches are that they require training data
+to fit, and their performance is worse on inputs dissimilar to the training inputs.
+\texttt{fpsketch} was therefore designed as a data-\emph{independent} compression
+technique. It requires no training and will perform similarly on all fingerprints
+(at least using ideal random hashing).
+
+\paragraph{MinHash.}
+%
+MinHash, pioneered by \citet{broder1997resemblance} and extended to non-binary vectors
+by \citet{ioffe2010improved}, is a family of data-independent hashing techniques
+for estimating min-max Tanimoto similarity. They produce \emph{integer}
+hashes which must be compared by equality,
+and are therefore less GPU-friendly and inherently not differentiable
+(more in \S\ref{sec:rw:minhash}).
+Although one-hot encoding schemes like that of \citet{li2015-0bit}
+exist which turn these integers into vectors,
+they require an impractically high encoding dimension.
+The Tanimoto random features from \citet{tripp2023tanimoto}
+provide a denser encoding at the cost of higher variance (\S\ref{sec:rw:trf}).
+
+\subsection{Comparison criteria}
+\label{sec:related-work-appendix:criteria}
+
+Here we explain the criteria from Table~\ref{tab:methods}.
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{} if applicable to count fingerprints, otherwise \no{}.
+  %
+  \item \textbf{GPU:} Is computing the $n\times n$ similarity matrix efficient on GPU?
+        We define \yes{} if it only involves matrix multiplications or element-wise
+        transformations of $n\times n$ matrices, \emph{excluding} an initial encoding
+        step.\footnote{
+          We exclude the encoding step since fingerprints are initially defined on CPU,
+          which typically requires the encoding to also be done on CPU.
+        }
+        Computations requiring other operations are marked \no{}.
+
+        Of course, we recognize that efficiency is a continuous quantity and that our
+        criteria are (to an extent) arbitrary. However, Figure~\ref{fig:timing}
+        shows that the methods marked \no{} in this category do tend to be slower.
+    %
+    \item \textbf{Consistent:}
+        As $d\to\infty$ will the similarity estimates converge to the true Tanimoto
+        similarity for any pair of fingerprints?
+    %
+    \item \textbf{Low bias:}
+        For moderate to high $d$, is the bias $\left|\mathbb{E}[\hat{T}] - T \right|$
+        small?
+        Again, this is a continuous quantity.
+        We mark \no{} if the mean signed error exceeds $0.01$ at $d=1024$
+        in any of the settings of Section~\ref{sec:expt-accuracy}.
+        In practice the methods fall into two clearly separated groups:
+        those marked \yes{} have biases of at most $0.003$ at $d=1024$,
+        while those marked \no{} have biases of at least \res{acc-giant-binary-sortslicetmm-1024-bias} in at least one setting.
+    %
+    \item \textbf{uniform acc. (accuracy):}
+        \yes{} if, at fixed $d$, the error (bias and variance) has a bound that holds
+        for every pair of fingerprints, regardless of their size or composition.
+        \no{} for any method whose error can grow with the composition of the input fingerprints
+        (e.g.\@ error grows as the fingerprints become larger or denser).
+    %
+    \item \textbf{no fit:}
+        \no{} if the method requires fitting to a training dataset.
+        \yes{} for any method that does not require fitting before use.
+    %
+    \item \textbf{differentiable:}
+        \yes{} if the similarity estimate has a useful gradient with respect to non-negative per-feature weights
+        applied to the input fingerprints (Appendix~\ref{sec:differentiability}),
+        otherwise \no{}.
+        By ``useful'' we mean that the gradient exists almost everywhere and is not zero almost everywhere
+        (a piecewise-constant function is differentiable almost everywhere, but its gradient is useless for optimization).
+        This is \emph{not} differentiability with respect to the fingerprint itself.
+    %
+    \item \textbf{PD:}
+        \yes{} if every matrix of pairwise similarity estimates output by the method
+        is guaranteed to be positive semi-definite,
+        i.e.\@ the estimated similarity is a valid (positive definite) kernel,
+        otherwise \no{}.
+\end{itemize}
+
+Here are some claims that will be referenced repeatedly in the next section.
+Throughout, ``positive definite'' (PD) is meant in the sense of kernels:
+a similarity function is PD if every matrix of its pairwise values is positive semi-definite.
+
+\begin{claim}
+  \label{claim:t-tdot-are-pd}
+  $T$ (Equation~\ref{eq:tanimoto-minmax}) is PD on non-negative vectors,
+  and $\Tdot$ (Equation~\ref{eq:tanimoto-dot}) is PD on non-zero real vectors.
+  Consequently, for any map $\psi$ (e.g.\@ folding),
+  $(\mathbf{x}, \mathbf{y}) \mapsto T(\psi(\mathbf{x}), \psi(\mathbf{y}))$ is PD if $\psi$ outputs non-negative vectors,
+  and $(\mathbf{x}, \mathbf{y}) \mapsto \Tdot(\psi(\mathbf{x}), \psi(\mathbf{y}))$ is PD if $\psi$ outputs non-zero vectors,
+  because their similarity matrices are similarity matrices of $T$ (resp.\@ $\Tdot$) on the vectors $\psi(\mathbf{x}_1), \ldots, \psi(\mathbf{x}_n)$.
+
+  \emph{Justification.}
+  For $T$: consistent weighted sampling \citep{ioffe2010improved} provides a random function $s$
+  such that $\Pr[s(\mathbf{x}) = s(\mathbf{y})] = T(\mathbf{x}, \mathbf{y})$ for all non-negative $\mathbf{x}, \mathbf{y}$
+  (\S\ref{sec:rw:minhash}).
+  For any fixed $s$, the similarity $\1[s(\mathbf{x}) = s(\mathbf{y})]$ is PD,
+  since it is the dot product of one-hot encodings of $s(\mathbf{x})$ and $s(\mathbf{y})$.
+  $T$ is an expectation of PD similarities, and is therefore PD.
+  For $\Tdot$, see \citet[Theorem~4.1]{tripp2023tanimoto}.
+\end{claim}
+
+\begin{claim}
+  \label{claim:t-not-gpu-efficient}
+  For count vectors, an $n\times n$ matrix of $T$ values (Equation~\ref{eq:tanimoto-minmax})
+  cannot be computed from matrix multiplications of the vectors,
+  so it is \emph{not} efficient on GPU under our criterion.
+
+  \emph{Justification.}
+  The denominator is not the problem: since $\min(a, b) + \max(a, b) = a + b$,
+  \begin{equation*}
+    \textstyle\sum_i \max(x_i, y_i) = \|\mathbf{x}\|_1 + \|\mathbf{y}\|_1 - \sum_i \min(x_i, y_i)\ ,
+  \end{equation*}
+  which is an element-wise operation once the numerators are known.
+  However, the matrix of numerators $\sum_i \min(x_i, y_i)$ is a ``matrix product''
+  with multiplication replaced by $\min$
+  (i.e.\@ a product over the $(\min, +)$ semiring instead of the usual $(\times, +)$ one).
+  Standard dense linear algebra routines, and the tensor cores of modern GPUs, support only $(\times, +)$.
+  A direct implementation in a standard array library (e.g.\@ broadcasting in \texttt{torch})
+  materializes an $n \times n \times d$ intermediate tensor.
+  Specialized kernels may exist, but they are not available in standard autodiff frameworks and cannot use tensor cores.
+  For binary vectors, $\min(x_i, y_i) = x_i y_i$, so $T = \Tdot$ and this claim does not apply.%
+  \footnote{
+    For integer counts, the numerators \emph{can} be computed with a matrix multiplication after unary-encoding every vector,
+    at the cost of increasing the dimension from $d$ to $\sum_i \max_k x_{k,i}$.
+    This is the observation behind \texttt{fpsketch} (\S\ref{sec:fpsketch}),
+    which additionally compresses the unary encoding back down to dimension $d$.
+  }
+\end{claim}
+
+\begin{claim}
+  \label{claim:tdot-is-efficient}
+  $\Tdot$ (Equation~\ref{eq:tanimoto-dot}) \emph{is} efficient on GPU.
+
+  \emph{Justification.}
+  Stack the $n$ vectors as the rows of $Z \in \mathbb{R}^{n \times d}$
+  and compute $G = Z Z^\top$ with one matrix multiplication.
+  The numerators $\mathbf{z}_i \cdot \mathbf{z}_j$ are the entries $G_{ij}$,
+  the squared norms $\|\mathbf{z}_i\|^2$ are its diagonal entries $G_{ii}$,
+  and $\Tdot(\mathbf{z}_i, \mathbf{z}_j) = G_{ij} / (G_{ii} + G_{jj} - G_{ij})$
+  is an element-wise (broadcast) operation on $n \times n$ matrices
+  (see the code in \S\ref{sec:fpsketch}).
+\end{claim}
+
+% C.3: detailed per-method comparisons (Folding, Sort & Slice, SCISSORS, Swamidass--Baldi,
+% Weighted MinHash, Tanimoto Random Features, fpsketch), explaining Table~\ref{tab:methods}.
+\input{sections/app_related_comparisons}
+
+\clearpage
+% ### Appendix D ###
+\section{Experimental details and additional results}
+\label{sec:experiments-appendix}
+
+\subsection{Implementation notes}
+\label{sec:expt-appendix-implementation}
+
+Code for the experiments in this paper is available here:
+
+\begin{center}
+ \url{https://github.com/AustinT/fpsketch-workshop-paper-2026}
+\end{center}
+
+We assume sufficiently interested readers can look at the code directly to answer questions.
+This section will focus on \emph{explaining} non-trivial design decisions.
+
+\paragraph{Reproducibility}
+All raw experiment results are included alongside the code as CSV files,
+along with information to rebuild the python environment and re-run the code.
+Every figure, table and number in \S\ref{sec:experiments} and this appendix is generated from these CSV files
+(by \texttt{make\_figures.py} and \texttt{make\_numbers.py}).
+The hardware and software versions used are given in Table~\ref{tab:hardware}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Hardware and software used for all experiments (recorded automatically by the experiment scripts).}
+  \label{tab:hardware}
+  \footnotesize
+  \input{experiments/tables/hardware.tex}
+\end{table}
+
+\paragraph{Baselines}
+Official published code for many baselines exists.
+However, much of this code was not optimized for speed.
+For a more honest comparison, we made a good-faith reimplementation of the baseline methods
+focusing on speed and consistent design decisions between each method. Some notable changes include:
+\begin{itemize}
+  \item For ICWS \citep{ioffe2010improved}, random numbers are generated dynamically
+        with hash functions instead of pre-drawing $O(dD)$ random numbers
+        (which would require an unrealistic amount of memory).
+        This also allowed us to skip the dimensionality reduction to $d=4096$
+        done internally in the code of \citet{tripp2023tanimoto}.
+  \item For integer counts, a MinHash over the unary encoding estimates the same quantity as ICWS
+        (a sample is a match with probability $T$), and we found it to be faster.
+        We report both, labeled ``MinHash'' and ``ICWS''.
+        ICWS could also be applied to non-integer inputs.
+  \item TRF is computed from the MinHash samples (one random sign per sample),
+        so its encoding cost is that of MinHash.
+  \item MinHash and ICWS samples are stored as full 64-bit values,
+        and similarities are computed by comparing them in row blocks with \texttt{torch} (no $b$-bit truncation).
+  \item For folding + $T$ and Sort \& Slice + $T$, the similarity matrix is computed with whichever is faster
+        of a row-blocked element-wise minimum and a matrix multiplication of the unary-encoded compressed counts.
+  \item Exact $T$ is computed as the sparse matrix product of the explicit unary encodings
+        (\texttt{scipy}, single-threaded, in row blocks).
+\end{itemize}
+
+\paragraph{Protocol}
+The following choices are shared by all experiments unless stated otherwise.
+\begin{itemize}
+  \item \textbf{Data.} One random split of ZINC250k (fixed seed) into
+        \res{n-eval} molecules used for evaluation,
+        \res{n-fit} molecules used only to fit Sort \& Slice,
+        and \res{n-extra} molecules used as queries in the retrieval experiment.
+        Since accuracy metrics average over pairs, their expected value does not depend on the number of molecules.
+  \item \textbf{Fingerprints.} ECFP4 and the giant fingerprint (Appendix~\ref{sec:expt-appendix-data}),
+        each as counts and as binary.
+  \item \textbf{Dimensions.} $d \in \{128, 256, \ldots, 8192\}$.
+        For MinHash, ICWS and TRF, $d$ is the number of samples $K$.
+        The $K$ samples of MinHash are independent, so a single signature with $K = 8192$
+        gives the signatures for all smaller $K$ as its first $K$ columns;
+        we use this for accuracy, but encode each $K$ separately for timing.
+  \item \textbf{Seeds.} \res{seeds-acc} hash seeds for accuracy, \res{seeds-downstream} for downstream tasks.
+        Every metric is computed per seed and then averaged;
+        figures show the mean over seeds as a line and the range over seeds as a band.
+        Errors are never pooled across seeds, because each seed has its own offset (Appendix~\ref{sec:expt-appendix-seeds}).
+        Sort \& Slice has no seed.
+  \item \textbf{Metrics.} For each fingerprint, method, $d$ and seed, one script computes the mean signed error, RMSE,
+        error percentiles, the relative spectral norm error,
+        and (for binary fingerprints) the smallest eigenvalue of the similarity matrix,
+        and writes one row of a CSV file.
+  \item \textbf{Timing.} Seed 0 only, since run time does not depend on the seed.
+        Each time is the minimum over up to 3 repeats (a single run if it takes more than 3\,s),
+        with device synchronization for GPU timings.
+        Steps shared by all methods (RDKit fingerprint generation, conversion to sparse arrays) are excluded.
+        Encoding runs on CPU; similarities on CPU (all cores) and, where available, the GPU.
+\end{itemize}
+
+\FloatBarrier
+\subsection{Dataset and fingerprints}
+\label{sec:expt-appendix-data}
+
+Figure~\ref{fig:dataset} shows that the evaluation and fitting sets have the same distribution of molecular weight and size,
+and the number of substructures and total count per molecule for every fingerprint.
+Table~\ref{tab:dataset} summarizes each fingerprint, and Figure~\ref{fig:dataset-examples} shows example molecules.
+
+The giant fingerprint concatenates the ECFP12, FCFP12 (radius 6), atom-pair, topological-torsion
+and RDKit path fingerprints (maximum path length 7), all count fingerprints from RDKit.
+Substructure identifiers are hashed together with the identity of the fingerprint they come from,
+so that identifiers from different fingerprints never coincide.
+It has \res{data-nnz-ratio} times as many substructures per molecule as ECFP4 (median),
+and \res{data-path-mass-share} of its total count comes from the RDKit path fingerprint.
+We used radius 6 because the number of distinct Morgan substructures almost stops growing at that radius
+(Table~\ref{tab:dataset-radius}).
+We did not include chiral ECFP12 since it is almost a duplicate of ECFP12
+(160 new feature-presence patterns over 1000 molecules, compared with 16\,788 for the RDKit path fingerprint).
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/dataset.pdf}
+  \caption{Left: molecular weight and number of heavy atoms in the evaluation and fitting sets.
+  Right: substructures per molecule (non-zero entries) and total count per molecule for ECFP4, the giant fingerprint,
+  and each component of the giant fingerprint (boxes: quartiles; whiskers: 1.5 IQR).}
+  \label{fig:dataset}
+\end{figure}
+
+\begin{table}[htb]
+  \centering
+  \caption{Fingerprint statistics over the \res{n-eval} evaluation molecules.
+  ``nnz'': number of distinct substructures in a molecule. ``Total count'': sum of the counts.}
+  \label{tab:dataset}
+  \footnotesize
+  \input{experiments/tables/dataset_summary.tex}
+\end{table}
+
+\begin{table}[htb]
+  \centering
+  \caption{Morgan (ECFP) count fingerprints of the evaluation molecules by radius:
+  median substructures per molecule and distinct substructures over all molecules.}
+  \label{tab:dataset-radius}
+  \footnotesize
+  \input{experiments/tables/dataset_radius.tex}
+\end{table}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.8\linewidth]{experiments/figures/dataset_examples.png}
+  \caption{Example molecules from the evaluation set.}
+  \label{fig:dataset-examples}
+\end{figure}
+
+% D.3-D.6: additional accuracy results, timing, seed sensitivity, effect of m
+\input{sections/app_exp_accuracy_timing}
+
+% D.7-D.9: comparison with theory, downstream tasks, Swamidass--Baldi correction is not PD
+\input{sections/app_exp_theory_downstream}
+
+\FloatBarrier
+\clearpage
+% ### Appendix E ###
+\section{Additional explanatory material}
+\label{sec:appendix-faq}
+
+\subsection{Illustration of standard fingerprint compression algorithms}
+
+Figure~\ref{fig:toy-example} illustrates folding and Sort \& Slice
+using simple fingerprints on two small molecules.
+
+\begin{figure}[htb]
+  \centering
+  \begin{minipage}[t]{0.19\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{experiments/figures/toy_mol1.png}\\[2pt]
+    \footnotesize molecule 1: ethanol
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.19\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{experiments/figures/toy_mol2.png}\\[2pt]
+    \footnotesize molecule 2: 3-buten-1-ol
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.56\linewidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+      \toprule
+      substructure & mol 1 & mol 2 \\
+      \midrule
+      CH$_3$-  & 1 & 0 \\
+      -CH$_2$- & 1 & 1 \\
+      -OH      & 1 & 1 \\
+      H$_2$C=  & 0 & 1 \\
+      =CH-     & 0 & 1 \\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    full fingerprint ($D=5$): $T = 2/5 = 0.40$
+  \end{minipage}
+
+  \vspace{8pt}
+
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \footnotesize
+    \textbf{folding ($d=4$)}\\[2pt]
+    \begin{tabular}{lcc}
+      \toprule
+      output dim & mol 1 & mol 2 \\
+      \midrule
+      1: \{CH$_3$-, H$_2$C=\} & 1 & 1 \\
+      2: \{-CH$_2$-\}         & 1 & 1 \\
+      3: \{-OH\}              & 1 & 1 \\
+      4: \{=CH-\}             & 0 & 1 \\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    dim 1 is a \textbf{collision}: CH$_3$- (mol 1 only) and H$_2$C= (mol 2 only)\\
+    land in the same bin\\[2pt]
+    $T = 3/4 = 0.75$
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \footnotesize
+    \textbf{Sort \& Slice ($d=4$)}\\[2pt]
+    \begin{tabular}{lcc}
+      \toprule
+      substructure & mol 1 & mol 2 \\
+      \midrule
+      CH$_3$-  & 1 & 0 \\
+      -CH$_2$- & 1 & 1 \\
+      -OH      & 1 & 1 \\
+      H$_2$C=  & 0 & 1 \\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    =CH- is \textbf{dropped} (one of three substructures\\
+    tied for least common in the reference set)\\[2pt]
+    $T = 2/4 = 0.50$
+  \end{minipage}
+  \caption{A toy example of folding and Sort \& Slice. Molecules are represented by their radius-0
+  substructures (heavy atom, hydrogen count, and neighbor multiplicity), giving $D=5$ distinct substructures
+  across the two molecules and an exact Tanimoto similarity of $0.40$. Reducing to $d=4$ inflates this to
+  $0.75$ under folding, where an arbitrary hash collision merges two chemically unrelated substructures, and
+  to $0.50$ under Sort \& Slice (using the two molecules themselves as the reference set),
+  where a least common substructure is simply dropped.}
+  \label{fig:toy-example}
+\end{figure}
+
+\subsection{Unary encoding recovers min-max Tanimoto exactly}
+\label{app:unary-derivation}
+
+Instead of representing a substructure's count $x_i$ as a single integer, we represent it as a string
+of $x_i$ ones followed by zeros: a binary vector $u(x_i) \in \{0,1\}^L$ with $u(x_i)_k = 1$ if $k \le x_i$
+and $0$ otherwise, where $L$ is the largest count in the dataset (no counts are capped;
+\texttt{fpsketch} never materializes $u(\mathbf{x})$, so $L$ is only needed for this exposition). Concatenating
+this code across all $D$ substructures turns a count fingerprint $\mathbf{x} \in \mathbb{Z}_{\ge 0}^D$ into a
+longer \emph{binary} fingerprint $u(\mathbf{x}) \in \{0,1\}^{LD}$.
+
+This helps because each $u(x_i)$ is a prefix of ones, so two unary codes agree on exactly
+$\min(x_i, y_i)$ positions: $u(x_i) \cdot u(y_i) = \min(x_i, y_i)$. And because $u(x_i), u(y_i)$ are binary,
+$\|u(x_i)\|^2 + \|u(y_i)\|^2 - u(x_i) \cdot u(y_i) = x_i + y_i - \min(x_i,y_i) = \max(x_i,y_i)$.
+Summing over substructures, $\Tdot$ computed on the unary-encoded vectors is \emph{exactly}
+$T$ computed on the original counts:
+\begin{equation}
+  \Tdot(u(\mathbf{x}), u(\mathbf{y}))
+  = \frac{u(\mathbf{x}) \cdot u(\mathbf{y})}{\|u(\mathbf{x})\|^2 + \|u(\mathbf{y})\|^2 - u(\mathbf{x}) \cdot u(\mathbf{y})}
+  = \frac{\sum_i \min(x_i,y_i)}{\sum_i \max(x_i,y_i)} = T(\mathbf{x},\mathbf{y}).
+  \label{eq:unary-bridge}
+\end{equation}
+\texttt{fpsketch} then compresses $u(\mathbf{x})$ with CountSketch:
+each rung is hashed to one of $d$ bins and added with a random sign.
+Figure~\ref{fig:unary-example} works through both steps on a toy example.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[t]{0.19\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{experiments/figures/toy_mol1.png}\\[2pt]
+    \footnotesize molecule 1: ethanol
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.19\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{experiments/figures/toy_mol3.png}\\[2pt]
+    \footnotesize molecule 3: 1-butanol
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.56\linewidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+      \toprule
+      substructure & mol 1 & mol 3 \\
+      \midrule
+      CH$_3$-  & 1 & 1 \\
+      -CH$_2$- & 1 & 3 \\
+      -OH      & 1 & 1 \\
+      H$_2$C=  & 0 & 0 \\
+      =CH-     & 0 & 0 \\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    counts: $T = 3/5 = 0.60$, but naive $\Tdot = 5/9 \approx 0.56$
+  \end{minipage}
+
+  \vspace{8pt}
+
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \footnotesize
+    \textbf{unary encoding}\\[2pt]
+    \begin{tabular}{lcc}
+      \toprule
+      unary rung & mol 1 & mol 3 \\
+      \midrule
+      CH$_3$-                               & 1 & 1 \\
+      -CH$_2$- (1\textsuperscript{st} copy) & 1 & 1 \\
+      -CH$_2$- (2\textsuperscript{nd} copy) & 0 & 1 \\
+      -CH$_2$- (3\textsuperscript{rd} copy) & 0 & 1 \\
+      -OH                                    & 1 & 1 \\
+      H$_2$C=                               & 0 & 0 \\
+      =CH-                                  & 0 & 0 \\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    mol 3's three -CH$_2$- groups become three\\
+    binary ``rungs'', switched on cumulatively\\[2pt]
+    $\Tdot = 3/5 = 0.60 = T$ on the original counts
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \footnotesize
+    \textbf{\texttt{fpsketch} ($d=4$)}\\[2pt]
+    \begin{tabular}{lcc}
+      \toprule
+      output dim & mol 1 & mol 3 \\
+      \midrule
+      1: \{$+$CH$_3$-, $-$CH$_2$- (3\textsuperscript{rd})\} & $1$ & $0$ \\
+      2: \{$-$CH$_2$- (1\textsuperscript{st})\}             & $-1$ & $-1$ \\
+      3: \{$+$CH$_2$- (2\textsuperscript{nd})\}             & $0$ & $1$ \\
+      4: \{$+$OH\}                                          & $1$ & $1$ \\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    each rung is hashed to a bin with a random sign;\\
+    dim 1 is a \textbf{collision} that \emph{cancels} for mol 3\\[2pt]
+    $\Tdot = 2/(3 + 3 - 2) = 0.50$
+  \end{minipage}
+  \caption{Unary encoding turns a repeated substructure (mol 3's three -CH$_2$- groups) into a
+  sequence of binary ``rungs'' switched on cumulatively with the count. Dot-product Tanimoto on the
+  resulting binary vector exactly recovers min-max Tanimoto on the original counts
+  (Equation~\ref{eq:unary-bridge}), whereas naively applying dot-product Tanimoto to the raw counts
+  gives a different (here, smaller) value.
+  \texttt{fpsketch} compresses the rungs with CountSketch (here a single sketch, $m = 1$, with $d = 4$),
+  and $\Tdot$ of the sketches estimates $T$.
+  Collisions add or cancel with equal probability, so the sketched dot products are correct on average;
+  in this tiny example the estimate is $0.50$ instead of $0.60$,
+  but at realistic $d$ the error is small (\S\ref{sec:expt-accuracy}).}
+  \label{fig:unary-example}
+\end{figure}
+
+\FloatBarrier  % don't put figures in the middle of the answer sections
+% E.3 reader questions: motivation and novelty; practical usage; results and extensions
+\input{sections/app_faq}
+
+
+\clearpage
+% ### Appendix F ###
+\section{AI usage in this paper}
+
+AI assistance was used in various parts of writing this paper,
+especially for writing code and with the theoretical claims.
+Parts that are AI-written with minimal editing are denoted like so:
+
+\begin{aiwritten}
+  This is AI-written. 
+\end{aiwritten}
+
+All other sections were either written from scratch by the author or heavily edited.
+
+\end{document}

@@ -1,0 +1,185 @@
+% Additional accuracy results, Timing, Seed sensitivity, Effect of m
+% (sec:expt-appendix-{accuracy,timing,seeds,m}).
+
+\FloatBarrier
+\subsection{Additional accuracy results}
+\label{sec:expt-appendix-accuracy}
+
+Here we follow up from \S\ref{sec:expt-accuracy} and provide additional results.
+
+\paragraph{Binary fingerprints}
+Figure~\ref{fig:accuracy-binary} repeats Figure~\ref{fig:accuracy-count} for binary fingerprints,
+including the S--B correction \citep{swamidass2007mathematical} applied to folded fingerprints.
+Folding + $T$ and folding + $\Tdot$ are identical for binary fingerprints, so only one is shown.
+The results are similar to those for counts:
+\texttt{fpsketch}'s RMSE at $d = 1024$ is \res{acc-ecfp4-binary-fpsketch-1024-rmse} (ECFP4) and \res{acc-giant-binary-fpsketch-1024-rmse} (giant).
+The S--B correction is about as accurate as \texttt{fpsketch} on binary ECFP4
+(RMSE \res{acc-ecfp4-binary-sb-1024-rmse} at $d = 1024$).
+On the binary giant fingerprint, however, molecules have more substructures than there are bins for small $d$,
+so almost every bin is occupied and the correction breaks down
+(RMSE \res{acc-giant-binary-sb-128-rmse} at $d = 128$ and \res{acc-giant-binary-sb-1024-rmse} at $d = 1024$),
+as predicted in \S\ref{sec:rw:sb}.
+
+\paragraph{Error tails}
+Figure~\ref{fig:tails} shows the 0.1th and 99.9th percentiles of the error over all pairs.
+\texttt{fpsketch}'s errors are symmetric and shrink with $d$
+(\res{acc-giant-count-fpsketch-1024-q001} and \res{acc-giant-count-fpsketch-1024-q999} on the giant fingerprint at $d = 1024$).
+Folding's errors are one-sided: on the giant fingerprint, even the 0.1th percentile is positive at most $d$
+(\res{acc-giant-count-foldtmm-1024-q001} at $d = 1024$), i.e.\@ almost every pair is overestimated.
+
+\paragraph{Matrix-level error}
+Figure~\ref{fig:spectral} shows the spectral norm of the error of the whole similarity matrix,
+relative to the spectral norm of the exact matrix.
+A constant offset of every entry contributes about $n$ times the offset to the spectral norm,
+so this metric is dominated by the inflation of folding and Sort \& Slice.
+Since methods like GPs can absorb a constant offset and scaling,
+the right column shows the same metric after subtracting the best affine fit $\alpha + \beta T$.
+On the giant fingerprint, \texttt{fpsketch}'s relative error at $d = 1024$ is
+\res{acc-giant-count-fpsketch-1024-spec} (\res{acc-giant-count-fpsketch-1024-specaff} after the affine fit),
+compared with \res{acc-giant-count-foldtmm-1024-spec} (\res{acc-giant-count-foldtmm-1024-specaff}) for folding + $T$.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/accuracy_binary.pdf}
+  \caption{As Figure~\ref{fig:accuracy-count}, for binary fingerprints. ``Folding + S--B'': the S--B correction.}
+  \label{fig:accuracy-binary}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/tails.pdf}
+  \caption{0.1th (left) and 99.9th (right) percentiles of the error over all pairs, count fingerprints (symmetric log scale).}
+  \label{fig:tails}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/spectral.pdf}
+  \caption{Relative spectral norm error of the similarity matrix, count fingerprints:
+  as computed (left) and after removing the best affine fit $\alpha + \beta T$ (right).}
+  \label{fig:spectral}
+\end{figure}
+
+\FloatBarrier
+\subsection{Timing}
+\label{sec:expt-appendix-timing}
+
+Figure~\ref{fig:timing} shows the encoding time and the similarity time of every method
+on all \res{n-eval} molecules, and Figure~\ref{fig:scaling} shows how the total time grows with the number of molecules $n$.
+\begin{itemize}
+  \item \textbf{Encoding.} \texttt{fpsketch}'s encoding time hardly depends on $d$
+        (\res{time-giant-count-fpsketch-128-enc}\,s at $d = 128$ and \res{time-giant-count-fpsketch-8192-enc}\,s at $d = 8192$ on the giant fingerprint),
+        because its $O(m\|\mathbf{x}\|_1)$ term dominates (Appendix~\ref{sec:fpsketch-complexity}).
+        It is slower than folding (\res{time-giant-count-foldtmm-1024-enc}\,s), which touches each substructure once rather than once per count and per sketch.
+        MinHash, ICWS and TRF encode in $O(d\,\mathrm{nnz})$ or $O(d\|\mathbf{x}\|_1)$ time,
+        so their encoding time grows linearly with $d$
+        (MinHash: \res{time-giant-count-minhash-128-enc}\,s at $d = 128$ and \res{time-giant-count-minhash-8192-enc}\,s at $d = 8192$).
+  \item \textbf{Similarity.} Methods whose similarity is a matrix multiplication
+        (\texttt{fpsketch}, folding + $\Tdot$ and TRF) are the fastest:
+        \res{time-giant-count-fpsketch-1024-sim}\,s for \texttt{fpsketch} at $d = 1024$ on the giant fingerprint.
+        Folding + $T$ and Sort \& Slice + $T$ need element-wise minima, or a matrix multiplication of unary-encoded vectors
+        whose length grows with the counts
+        (\res{time-giant-count-foldtmm-1024-sim}\,s for folding).
+        MinHash and ICWS need element-wise equality comparisons (\res{time-giant-count-minhash-1024-sim}\,s for MinHash).
+        This is consistent with the ``GPU-friendly'' column of Table~\ref{tab:methods}.
+  \item \textbf{Exact $T$} takes \res{time-ecfp4-count-exact}\,s on ECFP4 and \res{time-giant-count-exact}\,s on the giant fingerprint.
+        Like the similarity step of every method, its cost grows quadratically with $n$, but with a much larger constant.
+        Encoding grows only linearly with $n$,
+        so the speed-up of \texttt{fpsketch} over exact $T$ grows with $n$
+        (from \res{scale-500-exact-over-fpsketch} times at $n = \res{scale-n-min}$ to \res{scale-5000-exact-over-fpsketch} times at $n = \res{scale-n-max}$, $d = 1024$).
+        ICWS is slower than exact $T$ at every $n$ we tested, because of its encoding cost.
+        MinHash and TRF are slower than exact $T$ only at $n = \res{scale-n-min}$
+        (\res{scale-500-minhash-total}\,s and \res{scale-500-trf-total}\,s, against \res{scale-500-exact-total}\,s).
+        At $n = \res{scale-n-max}$ they take \res{scale-5000-minhash-total}\,s and \res{scale-5000-trf-total}\,s,
+        against \res{scale-5000-exact-total}\,s for exact $T$ and \res{scale-5000-fpsketch-total}\,s for \texttt{fpsketch}.
+\end{itemize}
+The similarity implementation chosen for each method and device is recorded with the results (\texttt{tables/timing\_impl.csv}).
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/timing.pdf}
+  \caption{Encoding time (left) and similarity time on each device (right) for the \res{n-eval} molecules,
+  count fingerprints, seed 0. Black: exact $T$ (CPU, single-threaded).
+  For MinHash, ICWS and TRF the $x$-axis is the number of samples $K$. ICWS was timed only up to $K = 2048$ and at $K = 8192$.}
+  \label{fig:timing}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.6\linewidth]{experiments/figures/scaling.pdf}
+  \caption{Total time (encoding plus similarity) against the number of molecules $n$, giant count fingerprint, $d = 1024$.}
+  \label{fig:scaling}
+\end{figure}
+
+\FloatBarrier
+\subsection{Seed sensitivity}
+\label{sec:expt-appendix-seeds}
+
+For a fixed seed, the errors of \texttt{fpsketch} are correlated across \emph{all} pairs,
+so the error of each pair is the sum of an offset shared by all pairs and a pair-specific term.
+Figure~\ref{fig:seed-offset} shows the mean signed error over all pairs separately for each seed:
+it varies between seeds by far more than the bias.
+Over \res{seeds-offset} seeds on count ECFP4, its SD is \res{off-ecfp4-all-fpsketch-128-sd} at $d = 128$
+and \res{off-ecfp4-all-fpsketch-1024-sd} at $d = 1024$;
+for comparison, the SD of a single pair's error is \res{off-ecfp4-all-fpsketch-128-pairsd} and \res{off-ecfp4-all-fpsketch-1024-pairsd}.
+MinHash has an offset of similar size (\res{off-ecfp4-all-minhash-128-sd} at $d = 128$).
+
+The offset is caused by substructures present in most molecules.
+When two common unary features collide in a sketch,
+the estimates of almost every pair shift in the same direction
+(for MinHash: a sample whose minimum is a common feature matches for almost every pair).
+To test this, we removed the substructures present in more than 20\% of the evaluation molecules
+(\res{off-ecfp4-ncommon} substructures for ECFP4 and \res{off-giant-ncommon} for the giant fingerprint),
+recomputed exact $T$ on the reduced fingerprints, and repeated the measurement
+(Figure~\ref{fig:offset-ablation}; \res{seeds-offset} seeds for \texttt{fpsketch}, \res{seeds-offset-minhash} for MinHash).
+For \texttt{fpsketch} at $d = 128$, this reduces the SD of the offset \res{off-ecfp4-fpsketch-128-reduction}-fold on ECFP4
+and \res{off-giant-fpsketch-128-reduction}-fold on the giant fingerprint
+(MinHash: \res{off-ecfp4-minhash-128-reduction}- and \res{off-giant-minhash-128-reduction}-fold),
+while the SD of individual pairs barely changes
+(\res{off-ecfp4-all-fpsketch-128-pairsd} to \res{off-ecfp4-common-fpsketch-128-pairsd} on ECFP4).
+
+In practice, all molecules must be encoded with the same seed anyway.
+A shared offset is largely absorbed by models such as GPs (through the constant mean and kernel amplitude),
+but it does matter when similarities are compared with an absolute threshold,
+and comparisons between methods based on a single seed can be misleading.
+Averaging the similarities from several seeds behaves like a larger $d$.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/seed_offset.pdf}
+  \caption{Mean signed error over all pairs, for each seed separately (one marker per seed), count fingerprints.}
+  \label{fig:seed-offset}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/offset_ablation.pdf}
+  \caption{SD over seeds of the mean signed error (the per-seed offset), count fingerprints,
+  with all substructures (dark) and with the substructures present in more than 20\% of molecules removed (light).}
+  \label{fig:offset-ablation}
+\end{figure}
+
+\FloatBarrier
+\subsection{Effect of $m$}
+\label{sec:expt-appendix-m}
+
+\texttt{fpsketch} concatenates $m$ independent CountSketches of dimension $d/m$ (Appendix~\ref{sec:fpsketch-appendix});
+the library default is $m = \res{m-default}$.
+Proposition~\ref{prop:moments} shows that $m$ does not change the second moments of the sketched dot products,
+but it does change higher-order terms, which control the tails of the error.
+Figure~\ref{fig:effect-of-m} confirms this.
+The RMSE does not depend on $m$, up to seed-to-seed noise.
+The extreme tail of the error (99.99th percentile of its absolute value) is slightly heavier for $m = 1$ than for larger $m$ at large $d$ on ECFP4
+(\res{m-ecfp4-1-8192-q9999abs} for $m = 1$ and \res{m-ecfp4-4-8192-q9999abs} for $m = 4$ at $d = 8192$),
+and does not depend on $m$ for the giant fingerprint.
+Encoding time grows linearly with $m$
+(\res{time-giant-count-fpsketchm1-1024-enc}\,s for $m = 1$ and \res{time-giant-count-fpsketchm16-1024-enc}\,s for $m = 16$
+on the giant fingerprint at $d = 1024$).
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/effect_of_m.pdf}
+  \caption{Effect of the number of sketches $m$ (count fingerprints):
+  RMSE $\times \sqrt d$ (left), 99.99th percentile of the absolute error (middle) and encoding time (right).}
+  \label{fig:effect-of-m}
+\end{figure}

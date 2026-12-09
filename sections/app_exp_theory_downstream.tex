@@ -1,0 +1,173 @@
+% Comparison with theory, downstream tasks (retrieval etc.), and the Swamidass--Baldi correction not being PD
+% (sec:expt-appendix-{theory,downstream,sb}).
+
+\FloatBarrier
+\subsection{Comparison with theory}
+\label{sec:expt-appendix-theory}
+
+This section tests the predictions of Appendix~\ref{sec:fpsketch-theory}.
+
+\paragraph{Standard deviation for each pair}
+We sampled \res{theory-pairs} pairs of evaluation molecules
+(half uniformly at random, half stratified by $T$ so that similar pairs are also represented),
+and estimated their similarities with \res{seeds-theory} seeds.
+Figure~\ref{fig:theory-sd} compares the empirical SD of each pair's estimate over seeds
+with the SD predicted by Theorem~\ref{thm:fpsketch}.
+The prediction is accurate for \texttt{fpsketch}:
+the median ratio of empirical to predicted SD is
+\res{thy-ecfp4-all-fpsketch-128-sdratio} and \res{thy-ecfp4-all-fpsketch-1024-sdratio} on ECFP4 ($d = 128$ and $1024$),
+and \res{thy-giant-all-fpsketch-128-sdratio} and \res{thy-giant-all-fpsketch-1024-sdratio} on the giant fingerprint.
+For folding + $T$, the leading-order prediction of Proposition~\ref{prop:folding} is accurate on ECFP4 at $d = 1024$
+(\res{thy-ecfp4-all-foldtmm-1024-sdratio}),
+but overestimates the SD on the giant fingerprint (\res{thy-giant-all-foldtmm-128-sdratio} at $d = 128$),
+where collisions are so frequent that the leading-order approximation no longer holds.
+
+\paragraph{Bias}
+The bias of \texttt{fpsketch} is much smaller than both the error of a single pair and the per-seed offset,
+so it is hard to measure on real data.
+We therefore first use synthetic pairs of fingerprints with
+$U \in \{100, 1000\}$, $a = b$ and $T$ on a grid from 0 to 1,
+with \res{thy-syn-reps} independent replicates for each setting, each with disjoint substructure identifiers.
+Figure~\ref{fig:theory-bias-synthetic} shows that the measured bias follows the leading-order prediction $(1 - 3T)\omega/d$ of Theorem~\ref{thm:fpsketch}:
+\res{thy-syn-frac-within-2se} of the measured biases are within two standard errors of it,
+and the ratio of empirical to predicted SD is between \res{thy-syn-sdratio-min} and \res{thy-syn-sdratio-max}.
+For real pairs (Figure~\ref{fig:theory-bias-real}), we bin pairs by $T$ and compare the mean measured bias with the mean predicted bias.
+To reduce the per-seed offset, we also use fingerprints with the common substructures removed (Appendix~\ref{sec:expt-appendix-seeds}).
+For \texttt{fpsketch} with common substructures removed, \res{seeds-theory} seeds resolve the
+predicted bias at $d = 128$, and the measured bias closely follows the prediction, including its
+change of sign near $T = 1/3$.
+At $d = 1024$ the predicted bias is comparable to the remaining noise, so the measurement cannot resolve it.
+For folding + $T$, the measured bias matches the prediction $(1 + T)\Gamma_1/(Ud)$ of Proposition~\ref{prop:folding} on ECFP4,
+but is smaller than predicted on the giant fingerprint, again because collisions are too frequent for the leading-order approximation.
+
+\paragraph{Size independence}
+Theorem~\ref{thm:fpsketch} implies that the RMSE of \texttt{fpsketch} is about $0.585/\sqrt d$ for any fingerprint
+(see the remarks after Corollary~\ref{cor:fpsketch-uniform}).
+Figure~\ref{fig:size-independence} confirms this:
+over all fingerprints and $d$, \texttt{fpsketch}'s RMSE $\times \sqrt d$ is between \res{acc-fpsketch-rmsesqrtd-min} and \res{acc-fpsketch-rmsesqrtd-max}.
+For folding + $T$ it is not constant in $d$, and it is much larger for the giant fingerprint.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/theory_sd.pdf}
+  \caption{Empirical vs.\@ predicted SD of the estimate for each pair of real molecules (one point per pair),
+  for \texttt{fpsketch} (left) and folding + $T$ (right). Grey line: $y = x$.}
+  \label{fig:theory-sd}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/theory_bias_synthetic.pdf}
+  \caption{Bias $\times\, d$ of \texttt{fpsketch} on synthetic pairs with $a = b$
+  ($d \in \{64, 128, 512\}$, $m \in \{1, 4\}$; error bars: two standard errors).
+  Black: the leading-order bias $(1 - 3T)\omega$ of Theorem~\ref{thm:fpsketch}.
+  Dashed: the bound of Corollary~\ref{cor:fpsketch-uniform}.}
+  \label{fig:theory-bias-synthetic}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/theory_bias_real.pdf}
+  \caption{Bias $\times\, d$ on real pairs, binned by exact $T$:
+  measured (dotted: all substructures; solid: common substructures removed) and predicted (wide pale lines).
+  For folding, the predicted bias $\times\, d$ does not depend on $d$, so the two predicted lines coincide.}
+  \label{fig:theory-bias-real}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/size_independence.pdf}
+  \caption{RMSE $\times \sqrt d$ for three fingerprints. Grey line (left): $0.585$.}
+  \label{fig:size-independence}
+\end{figure}
+
+\FloatBarrier
+\subsection{Using \texttt{fpsketch} for downstream tasks}
+\label{sec:expt-appendix-downstream}
+
+\texttt{fpsketch} is a way to compute $T$ quickly, not a new kernel.
+We therefore report the difference in performance relative to the exact $T$ kernel.
+All tasks use both ECFP4 and the giant count fingerprint,
+$d \in \{128, 512, 2048\}$ and \res{seeds-downstream} seeds,
+and the train/test splits of the TDC ADMET benchmark group.
+
+\begin{itemize}
+  \item \textbf{GP regression} on \res{ds-n-regression} tasks (\res{ds-regression-tasks};
+        skewed targets are log-transformed).
+        The kernel is $a K + s I$ with a constant mean, where $K$ is the (estimated) similarity matrix,
+        and $a$, $s$ and the mean are fitted by maximizing the marginal likelihood.
+        Metric: Spearman correlation on the test set.
+  \item \textbf{SVM classification} on \res{ds-n-classification} tasks (\res{ds-classification-tasks})
+        with a precomputed kernel.
+        $C \in \{\res{ds-svm-c}\}$ is chosen once per task by 3-fold cross-validation with the exact kernel,
+        and then used for every kernel. Metric: test AUROC.
+  \item \textbf{Random forest regression} (\res{ds-rf-trees} trees) on the vectors themselves:
+        \texttt{fpsketch} vectors, folded counts and Sort \& Slice counts.
+  \item \textbf{Retrieval}: \res{ret-n-queries} query molecules (the extra molecules of Appendix~\ref{sec:expt-appendix-implementation})
+        against the \res{n-eval} evaluation molecules.
+        Metric: recall@10, the fraction of the estimated top 10 whose exact similarity is at least that of the exact 10th nearest neighbor.
+\end{itemize}
+
+Figure~\ref{fig:downstream} shows the results.
+With the exact $T$ kernel, the mean test Spearman correlation over regression tasks is \res{ds-ecfp4-gp-exact} (ECFP4) and \res{ds-giant-gp-exact} (giant),
+and the mean AUROC over classification tasks is \res{ds-ecfp4-svm-exact} and \res{ds-giant-svm-exact}.
+All approximations lose some performance, which shrinks as $d$ grows.
+For \texttt{fpsketch} on ECFP4, the mean change in Spearman correlation is \res{ds-ecfp4-gp-fpsketch-128-delta} at $d = 128$
+and \res{ds-ecfp4-gp-fpsketch-2048-delta} at $d = 2048$
+(giant: \res{ds-giant-gp-fpsketch-128-delta} and \res{ds-giant-gp-fpsketch-2048-delta}).
+This is not better than the other approximations:
+MinHash (\res{ds-ecfp4-gp-minhash-128-delta} at $d = 128$ on ECFP4) and Sort \& Slice (\res{ds-ecfp4-gp-sortslicetmm-128-delta}) lose less,
+and so does folding on ECFP4 (\res{ds-ecfp4-gp-foldtmm-128-delta}), although it loses more on the giant fingerprint
+(\res{ds-giant-gp-foldtmm-128-delta}).
+TRF loses the most (\res{ds-ecfp4-gp-trf-128-delta}).
+The SVM results are similar.
+
+As raw features for a random forest, \texttt{fpsketch} vectors are worse than folded or Sort \& Slice counts
+(mean test Spearman at $d = 512$ on ECFP4: \res{rf-ecfp4-fpsketch-512} vs.\@ \res{rf-ecfp4-foldcounts-512} and \res{rf-ecfp4-sortslicecounts-512}).
+This is expected: \texttt{fpsketch} vectors are designed for dot products, and a single entry mixes many substructures with random signs.
+
+In retrieval (Figure~\ref{fig:retrieval}), MinHash has the highest recall@10
+(\res{ret-giant-minhash-512-recall10} at $d = 512$ on the giant fingerprint, vs.\@ \res{ret-giant-fpsketch-512-recall10} for \texttt{fpsketch}).
+\texttt{fpsketch} has a higher recall than folding on the giant fingerprint (\res{ret-giant-foldtmm-512-recall10}), but not on ECFP4
+(\res{ret-ecfp4-fpsketch-512-recall10} vs.\@ \res{ret-ecfp4-foldtmm-512-recall10}).
+Retrieval depends only on the ranking of each query's similarities, which is unaffected by an offset shared by all candidates,
+so folding's inflation hurts it less than it hurts the RMSE.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/downstream.pdf}
+  \caption{Downstream tasks.
+  Left: change in test Spearman correlation of GP regression relative to the exact $T$ kernel.
+  Middle: change in test AUROC of SVM classification relative to the exact $T$ kernel.
+  Right: test Spearman correlation of random forests on the vectors themselves.
+  Mean over tasks; bands: range over seeds.}
+  \label{fig:downstream}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/retrieval.pdf}
+  \caption{Similarity search: recall@10 of \res{ret-n-queries} queries against the \res{n-eval} evaluation molecules, count fingerprints.}
+  \label{fig:retrieval}
+\end{figure}
+
+\FloatBarrier
+\subsection{The Swamidass and Baldi correction is not PD}
+\label{sec:expt-appendix-sb}
+
+\S\ref{sec:rw:sb} gives small explicit counterexamples:
+\res{sbex-clipped-n} binary vectors with $d = \res{sbex-clipped-bits}$ whose clipped S--B similarity matrix has smallest eigenvalue \res{sbex-clipped-eig},
+and \res{sbex-unclipped-n} vectors with $d = \res{sbex-unclipped-bits}$ for the unclipped correction (smallest eigenvalue \res{sbex-unclipped-eig}).
+Figure~\ref{fig:min-eig} shows that this also happens on real data:
+the smallest eigenvalue of the S--B similarity matrix of the \res{n-eval} evaluation molecules is negative
+for $d \le \res{eig-ecfp4-sb-maxnegd}$ on binary ECFP4 (\res{eig-ecfp4-sb-128} at $d = 128$)
+and for $d \le \res{eig-giant-sb-maxnegd}$ on the binary giant fingerprint (as low as \res{eig-giant-sb-min}).
+The matrices from folding + $T$ and \texttt{fpsketch} are positive semi-definite up to round-off, as guaranteed by Claim~\ref{claim:t-tdot-are-pd}.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{experiments/figures/min_eig.pdf}
+  \caption{Smallest eigenvalue of the similarity matrix of the \res{n-eval} evaluation molecules, binary fingerprints
+  (symmetric log scale; values within round-off of zero appear as 0).}
+  \label{fig:min-eig}
+\end{figure}

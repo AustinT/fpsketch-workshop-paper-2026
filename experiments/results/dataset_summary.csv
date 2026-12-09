@@ -1,0 +1,8 @@
+fp,component,median_nnz,median_mass,mean_mass,max_count,unique_substructures
+ecfp4,ECFP4,46.0,66.0,65.318,16,25699
+giant,all,1177.5,2079.5,2280.8862,262,703387
+giant,ECFP12,81.0,101.0,100.454,16,165294
+giant,FCFP12,71.0,101.0,100.4556,26,128207
+giant,Atom pair,142.0,253.0,267.1074,25,4868
+giant,Topological torsion,30.0,43.0,44.0628,18,3607
+giant,RDKit path (7),846.0,1580.0,1768.8064,262,401411

@@ -1,0 +1,496 @@
+% Detailed per-method comparisons (sec:related-work:detailed-method-comparison) explaining the entries of
+% Table tab:methods: Folding, Sort & Slice, SCISSORS, Swamidass--Baldi, Weighted MinHash,
+% Tanimoto Random Features, fpsketch. Labels sec:rw:{folding,sortslice,scissors,sb,minhash,trf,fpsketch}.
+
+\subsection{Detailed comparisons between \texttt{fpsketch} and similar methods}
+\label{sec:related-work:detailed-method-comparison}
+
+Here we directly compare \texttt{fpsketch} with different methods,
+and explain the entries in Table~\ref{tab:methods}.
+
+\subsubsection{Folding}
+\label{sec:rw:folding}
+
+Folding (\S\ref{sec:background}) hashes each substructure to one of $d$ bins and sums the counts in each bin.
+It is essentially CountSketch without the random sign,
+so colliding entries always add and never cancel.
+The folded vectors can be compared with either $T$ or $\Tdot$,
+giving the first two rows of Table~\ref{tab:methods}.
+Regardless of the Tanimoto formula used, folding has:
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{}
+
+  \emph{Explanation}: count fingerprints can be folded
+  (each bin holds the total count of the substructures hashed to it).
+
+  \item \textbf{Low bias:} \no{}
+
+  \emph{Explanation}: because collisions only ever add, folding inflates similarity.
+  For folding + $T$, Proposition~\ref{prop:folding}(a) shows that $\Tfold \ge T$ for \emph{every} hash function,
+  and the leading-order bias is $(1 + T)\,\Gamma_1 / (U d)$ (Equation~\ref{eq:folding-leading}).
+  Folding + $\Tdot$ has a similar collision inflation (remarks at the end of \S\ref{sec:theory-folding}).
+  Empirically, at $d = 128$ folding has a mean error of $+\res{acc-ecfp4-binary-foldtmm-128-bias}$ on binary ECFP4 and $+\res{acc-ecfp4-count-foldtmm-128-bias}$ on count ECFP4 (with $T$),
+  compared with at most \res{acc-ecfp4-count-fpsketch-maxabsbias} in magnitude for \texttt{fpsketch} at any $d$
+  (Figures~\ref{fig:accuracy-count} and~\ref{fig:accuracy-binary}).
+
+  \item \textbf{Uniform acc.:} \no{}
+
+  \emph{Explanation}: the bias is proportional to $U / d$, i.e.\@ it grows linearly
+  with the number of substructures in the fingerprints (Corollary~\ref{cor:folding-size}).
+
+  \item \textbf{No fit:} \yes{}
+
+  \emph{Explanation}: depends only on the hash function, which is fixed in advance.
+
+  \item \textbf{Differentiable:} \yes{}
+
+  \emph{Explanation}: folding is a linear map $F$,
+  so weighting the features before folding gives $F(\mathbf{w} \odot \mathbf{x})$, which is linear in $\mathbf{w}$.
+  $\Tdot$ of these vectors is therefore differentiable in $\mathbf{w}$,
+  and so is $T$ almost everywhere (its $\min$ and $\max$ are non-differentiable only at ties).
+
+  \item \textbf{PD:} \yes{}
+
+  \emph{Explanation}: Claim~\ref{claim:t-tdot-are-pd}, with $\psi = F$
+  (folded fingerprints are non-negative).
+\end{itemize}
+
+For folding + $T$, we have:
+\begin{itemize}
+  \item \textbf{GPU:} \no{}
+
+  \emph{Explanation}: see Claim~\ref{claim:t-not-gpu-efficient}.
+
+  \item \textbf{Consistent:} \yes{}
+
+  \emph{Explanation}: under Assumption~\ref{ass:ideal-hashing},
+  the probability that any two of the $D_{xy}$ distinct substructures of $\mathbf{x}$ and $\mathbf{y}$ share a bin
+  is at most $\binom{D_{xy}}{2} / d$, which goes to 0 as $d \to \infty$.
+  Without collisions, folding just relabels the non-zero coordinates, which leaves $T$ unchanged.
+  Hence $\Tfold \to T$ in probability
+  (Proposition~\ref{prop:folding}(c) gives the rate).
+\end{itemize}
+
+For folding + $\Tdot$, we have:
+\begin{itemize}
+  \item \textbf{GPU:} \yes{}
+
+  \emph{Explanation}: see Claim~\ref{claim:tdot-is-efficient}.
+
+  \item \textbf{Consistent:} \no{}
+
+  \emph{Explanation}: by the same argument, $\Tdot(F\mathbf{x}, F\mathbf{y}) \to \Tdot(\mathbf{x}, \mathbf{y})$ as $d \to \infty$.
+  For count fingerprints, however, $\Tdot(\mathbf{x}, \mathbf{y}) \neq T(\mathbf{x}, \mathbf{y})$ in general,
+  and the difference does not depend on $d$ (remarks at the end of \S\ref{sec:theory-folding}).
+  (For binary fingerprints $T = \Tdot$, so folding + $\Tdot$ is consistent.)
+\end{itemize}
+
+\paragraph{Comparison with \texttt{fpsketch}.}
+Folding forces a choice between GPU efficiency (with $\Tdot$) and consistency (with $T$).
+\texttt{fpsketch} gets both: the unary encoding makes $\Tdot$ equal to $T$ exactly,
+and the random signs make collisions cancel on average instead of accumulating,
+so its bias is $O(1/d)$ for every pair instead of $O(U/d)$.
+Folding has two advantages: cheaper encoding (\S\ref{sec:fpsketch-complexity}),
+and a slightly smaller variance, which makes folding + $T$ more accurate than \texttt{fpsketch}
+for small fingerprints at large $d$ (remarks at the end of \S\ref{sec:theory-folding}).
+
+\subsubsection{Sort \& Slice}
+\label{sec:rw:sortslice}
+
+Sort \& Slice \citep{dablander2024sort} counts how many molecules in a reference set contain each substructure,
+keeps the $d$ most frequent substructures, and discards all others.
+A fingerprint is mapped to the counts of these $d$ substructures.
+As with folding, the resulting vectors can be compared with either $T$ or $\Tdot$.
+Regardless of the Tanimoto formula used, Sort \& Slice has:
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{}
+
+  \emph{Explanation}: the kept substructures retain their counts.
+
+  \item \textbf{Low bias:} \no{}
+
+  \emph{Explanation}: Sort \& Slice is not guaranteed to err in one direction,
+  but in practice it inflates similarity, by about as much as folding on ECFP4 and somewhat less on the giant fingerprint.
+  Discarding substructure $i$ from both fingerprints changes $T$ from $c / U$ to $(c - m_i) / (U - M_i)$,
+  where $m_i = \min(x_i, y_i)$ and $M_i = \max(x_i, y_i)$.
+  This \emph{increases} $T$ exactly when $m_i / M_i < T$,
+  and in particular whenever only one of the two molecules contains substructure $i$ ($m_i = 0$).
+  The discarded substructures are the rare ones,
+  which are usually present in at most one of the two molecules.
+  Empirically, at $d = 128$ Sort \& Slice has a mean error of $+\res{acc-ecfp4-binary-sortslicetmm-128-bias}$ (binary ECFP4), $+\res{acc-ecfp4-count-sortslicetmm-128-bias}$ (count ECFP4, with $T$)
+  and $+\res{acc-giant-count-sortslicetmm-128-bias}$ (giant count fingerprint, with $T$).
+
+  \item \textbf{Uniform acc.:} \no{}
+
+  \emph{Explanation}: the error depends on how many of a molecule's substructures fall outside the $d$ kept ones,
+  so it depends on the composition of the fingerprint relative to the reference set.
+  Molecules that are unlike the reference set and large fingerprints (e.g.\@ the giant fingerprint) are affected most.
+  In the extreme case, all of a molecule's substructures may be discarded.
+
+  \item \textbf{No fit:} \no{}
+
+  \emph{Explanation}: requires a reference set to choose the $d$ substructures.
+
+  \item \textbf{Differentiable:} \yes{}
+
+  \emph{Explanation}: Sort \& Slice is a coordinate projection, which is a linear map;
+  see the corresponding explanation for folding (\S\ref{sec:rw:folding}).
+
+  \item \textbf{PD:} \yes{}
+
+  \emph{Explanation}: Claim~\ref{claim:t-tdot-are-pd}, with $\psi$ the Sort \& Slice projection.
+\end{itemize}
+
+For Sort \& Slice + $T$, we have:
+\begin{itemize}
+  \item \textbf{GPU:} \no{}
+
+  \emph{Explanation}: see Claim~\ref{claim:t-not-gpu-efficient}.
+
+  \item \textbf{Consistent:} \no{}
+
+  \emph{Explanation}: even as $d \to \infty$, Sort \& Slice can keep only substructures that occur in the reference set.
+  Any substructure of $\mathbf{x}$ or $\mathbf{y}$ that is absent from the reference set is discarded for every $d$,
+  so for such pairs the estimate does not converge to $T$.
+  (It is exact if $d$ is at least the number of distinct substructures in the reference set
+  and every substructure of $\mathbf{x}$ and $\mathbf{y}$ occurs in it.)
+\end{itemize}
+
+For Sort \& Slice + $\Tdot$, we have:
+\begin{itemize}
+  \item \textbf{GPU:} \yes{}
+
+  \emph{Explanation}: see Claim~\ref{claim:tdot-is-efficient}.
+
+  \item \textbf{Consistent:} \no{}
+
+  \emph{Explanation}: for the reason above, and also because even in the best case
+  the estimate equals $\Tdot$ rather than $T$
+  (see the corresponding explanation for folding + $\Tdot$).
+\end{itemize}
+
+\paragraph{Comparison with \texttt{fpsketch}.}
+Sort \& Slice has no collisions,
+and each of its output dimensions is a single substructure,
+which makes its features more interpretable than those of \texttt{fpsketch}.
+It was also designed to improve downstream prediction rather than to preserve similarity \citep{dablander2024sort}.
+As a similarity estimator, however, it has the same trade-off between $T$ and $\Tdot$ as folding,
+needs a reference set,
+and permanently discards information about rare substructures.
+
+\subsubsection{SCISSORS}
+\label{sec:rw:scissors}
+
+SCISSORS \citep{haque2010scissors} is not in Table~\ref{tab:methods},
+since it is a general technique for approximating any similarity measure
+rather than a fingerprint compression method.
+It converts Tanimoto similarities to inner products,
+eigendecomposes the inner-product matrix of a small ``basis set'' of $b$ molecules,
+and embeds every other molecule by least squares from its exact similarities to the basis molecules,
+so that $\Tdot$ of the embeddings approximates the original similarity.
+This is essentially landmark multidimensional scaling.
+If it were added to Table~\ref{tab:methods}, its entries would be:
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{}
+
+  \emph{Explanation}: SCISSORS needs only a similarity function, so it can approximate $T$ on count fingerprints.
+
+  \item \textbf{GPU:} \yes{}
+
+  \emph{Explanation}: the estimates are $\Tdot$ of the embeddings (Claim~\ref{claim:tdot-is-efficient}).
+  (Computing the embeddings themselves is excluded from this criterion.)
+
+  \item \textbf{Consistent:} \no{}
+
+  \emph{Explanation}: the embedding dimension $d$ is at most $b$,
+  and the embedding of a molecule outside the basis set is a least-squares fit whose residual is generally non-zero.
+  Increasing $d$ with the basis set held fixed therefore does not drive the error to zero for every pair.
+
+  \item \textbf{Low bias:} not evaluated.
+
+  \item \textbf{Uniform acc.:} \no{}
+
+  \emph{Explanation}: the error is a low-rank truncation error,
+  which depends on how well the basis set covers each molecule.
+
+  \item \textbf{No fit:} \no{}
+
+  \emph{Explanation}: requires choosing a basis set and eigendecomposing its similarity matrix.
+
+  \item \textbf{Differentiable:} \yes{} (in principle)
+
+  \emph{Explanation}: the embeddings are computed from exact $T$ values (differentiable almost everywhere in the weights)
+  by an eigendecomposition and a least-squares solve, both of which are differentiable
+  (the former when its eigenvalues are distinct).
+  However, every change in the weights requires recomputing the eigendecomposition.
+
+  \item \textbf{PD:} \yes{}
+
+  \emph{Explanation}: Claim~\ref{claim:t-tdot-are-pd}, with $\psi$ the embedding.
+\end{itemize}
+
+\paragraph{Comparison with \texttt{fpsketch}.}
+SCISSORS was designed mainly to accelerate expensive similarity measures,
+where replacing quadratically many similarity evaluations with linearly many is most valuable.
+For fingerprint Tanimoto, each evaluation is cheap,
+and encoding a molecule with SCISSORS costs $b$ exact similarity evaluations,
+compared with $O(d + m\|\mathbf{x}\|_1)$ for \texttt{fpsketch}.
+SCISSORS also requires a well-chosen basis set,
+and its error depends on the data,
+whereas the error of \texttt{fpsketch} is a random error with a known, data-independent bound.
+
+\subsubsection{Swamidass--Baldi correction}
+\label{sec:rw:sb}
+
+\citet{swamidass2007mathematical} correct the Tanimoto similarity between folded \emph{binary} fingerprints.
+If $A_*$ on-bits are folded uniformly at random into $d$ bins,
+the expected number of occupied bins is approximately $d(1 - e^{-A_*/d})$.
+Inverting this gives an estimate of the number of on-bits before folding,
+$\hat{A}_* = -d \log(1 - A/d)$, from the observed number $A$ of on-bits after folding.
+Applying this to each fingerprint and to their bitwise OR
+(folding commutes with taking the union, so the OR is the folded union)
+estimates the sizes of both unfolded fingerprints and of their union.
+The size of the intersection follows by inclusion--exclusion (clipped at 0),
+and the corrected similarity is the ratio of the estimated intersection to the estimated union.
+This method has:
+
+\begin{itemize}
+  \item \textbf{Counts:} \no{}
+
+  \emph{Explanation}: the correction models the number of \emph{occupied} bins,
+  which has no analogue for folded counts.
+
+  \item \textbf{GPU:} \yes{}
+
+  \emph{Explanation}: for binary vectors the intersection sizes are the entries of a matrix multiplication of the folded fingerprints,
+  as in Claim~\ref{claim:tdot-is-efficient}.
+  The union sizes and the corrections are then element-wise operations on $n \times n$ matrices.
+
+  \item \textbf{Consistent:} \yes{}
+
+  \emph{Explanation}: as $d \to \infty$ the probability of any collision goes to 0 (as for folding),
+  so $A \to A_*$ in probability, and $-d \log(1 - A_*/d) = A_* + O(A_*^2 / d) \to A_*$.
+  The same holds for the second fingerprint and for the union, so the corrected similarity converges to $T$.
+
+  \item \textbf{Low bias:} \yes{}
+
+  \emph{Explanation}: empirically, at $d = 128$ on binary ECFP4 its mean error is \res{acc-ecfp4-binary-sb-128-bias}
+  (compared with \res{acc-ecfp4-binary-foldtmm-128-bias} for folding),
+  and its RMSE (\res{acc-ecfp4-binary-sb-128-rmse}) matches that of \texttt{fpsketch} (\res{acc-ecfp4-binary-fpsketch-128-rmse});
+  see Appendix~\ref{sec:expt-appendix-accuracy}.
+  On the binary giant fingerprint at small $d$, however, it breaks down (see below).
+
+  \item \textbf{Uniform acc.:} \no{}
+
+  \begin{aiwritten}
+  \emph{Explanation}: let $\lambda = A_*/d$ be the number of on-bits per bin.
+  The number of occupied bins has variance approximately $d\,(e^{-\lambda} - (1 + \lambda) e^{-2\lambda})$,
+  so by the delta method $\hat{A}_*$ has a bias of approximately $\frac{1}{2}(e^\lambda - 1 - \lambda)$
+  and a standard deviation of approximately $\sqrt{d\,(e^\lambda - 1 - \lambda)}$.
+  Relative to $A_* = \lambda d$, both grow with $\lambda$ (exponentially for large $\lambda$).
+  Hence, at fixed $d$, the correction becomes less accurate as fingerprints get larger,
+  and it is undefined once every bin is occupied ($A = d$).
+  \end{aiwritten}
+
+  \item \textbf{No fit:} \yes{}
+
+  \emph{Explanation}: the correction is analytic.
+
+  \item \textbf{Differentiable:} \no{}
+
+  \emph{Explanation}: the input must be a binary vector,
+  so per-feature weights are not defined.
+
+  \item \textbf{PD:} \no{}
+
+  \emph{Explanation}: the corrected similarity is not the similarity of any actual sets,
+  so the argument of Claim~\ref{claim:t-tdot-are-pd} does not apply,
+  and counterexamples exist.
+  There is no $2 \times 2$ counterexample:
+  every corrected value lies in $[-1, 1]$ without clipping (and in $[0, 1]$ with it),
+  the diagonal is 1, and every such $2 \times 2$ matrix is PSD.
+  Without clipping, 5 folded fingerprints in 100 bins whose empty bins pairwise overlap in exactly one bin
+  have all off-diagonal similarities equal to $-0.301$ and a minimum eigenvalue of $-0.204$.
+  With clipping (as in \citet{swamidass2007mathematical}),
+  the 6 fingerprints \texttt{10101010}, \texttt{10011100}, \texttt{10101011}, \texttt{10011101}, \texttt{10011110}, \texttt{10011111}
+  ($d = 8$) give a minimum eigenvalue of $-0.012$.
+  On ZINC molecules ($n = \res{n-eval}$), the (clipped) corrected similarity matrices
+  have negative eigenvalues for $d \le \res{eig-ecfp4-sb-maxnegd}$ on binary ECFP4
+  and for $d \le \res{eig-giant-sb-maxnegd}$ on the binary giant fingerprint (Appendix~\ref{sec:expt-appendix-sb}).
+\end{itemize}
+
+\paragraph{Comparison with \texttt{fpsketch}.}
+On binary fingerprints the S--B correction is about as accurate as \texttt{fpsketch} at similar cost.
+However, it applies only to binary fingerprints,
+its accuracy degrades as fingerprints fill up the $d$ bins,
+it cannot be differentiated with respect to feature weights,
+and it does not give a valid kernel.
+\texttt{fpsketch} has none of these limitations.
+
+\subsubsection{Weighted MinHash}
+\label{sec:rw:minhash}
+
+MinHash \citep{broder1997resemblance} estimates the Jaccard similarity of two sets
+by the probability that they have the same minimum under a random hash function.
+Consistent weighted sampling \citep{ioffe2010improved} (also called weighted MinHash)
+extends this to $T$ on non-negative real vectors:
+each sample $s_k(\mathbf{x})$ is an integer-valued pair (feature index, level)
+such that $\Pr[s_k(\mathbf{x}) = s_k(\mathbf{y})] = T(\mathbf{x}, \mathbf{y})$.
+With $d$ independent samples, $T$ is estimated by the fraction of samples that agree,
+$\hat{T} = \frac{1}{d}\sum_{k=1}^d \1[s_k(\mathbf{x}) = s_k(\mathbf{y})]$.
+This has:
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{}
+
+  \emph{Explanation}: weighted MinHash accepts any non-negative vector.
+
+  \item \textbf{GPU:} \no{}
+
+  \emph{Explanation}: computing all $n \times n$ estimates requires counting the equal entries
+  of every pair of rows of an $n \times d$ integer matrix.
+  As in Claim~\ref{claim:t-not-gpu-efficient}, this replaces the $(\times, +)$ of a matrix multiplication with $(=, +)$.
+  It could be made into a matrix multiplication by one-hot encoding each sample,
+  but this multiplies the dimension by the number of possible sample values;
+  even after reducing each sample to a few bits \citep{li2015-0bit},
+  the required dimension is impractically high.
+  TRF (\S\ref{sec:rw:trf}) is a cheaper way to turn the samples into vectors.
+
+  \item \textbf{Consistent:} \yes{}
+
+  \emph{Explanation}: $\hat{T}$ is unbiased with variance $T(1 - T)/d \to 0$,
+  so it converges to $T$ in probability.
+
+  \item \textbf{Low bias:} \yes{}
+
+  \emph{Explanation}: $\hat{T}$ is unbiased.
+  Empirically, its mean error is indistinguishable from zero (below $0.003$ in magnitude at every $K$ and in every setting).
+
+  \item \textbf{Uniform acc.:} \yes{}
+
+  \emph{Explanation}: the variance $T(1 - T)/d$ depends only on $T$,
+  not on the size of the fingerprints or the magnitude of their counts.
+
+  \item \textbf{No fit:} \yes{}
+
+  \emph{Explanation}: the random variables used for sampling are independent of the data.
+
+  \item \textbf{Differentiable:} \no{}
+
+  \emph{Explanation}: weighted MinHash can \emph{evaluate} the weighted similarity $T(\mathbf{w} \odot \mathbf{x}, \mathbf{w} \odot \mathbf{y})$,
+  but each sample $s_k(\mathbf{w} \odot \mathbf{x})$ is an $\operatorname{argmin}$ over features together with a rounded value \citep{ioffe2010improved},
+  so it is piecewise constant in $\mathbf{w}$, and its gradient is zero almost everywhere.
+
+  \item \textbf{PD:} \yes{}
+
+  \emph{Explanation}: each term $\1[s_k(\mathbf{x}) = s_k(\mathbf{y})]$ is PD
+  (as in the justification of Claim~\ref{claim:t-tdot-are-pd}),
+  and an average of PD similarities is PD.
+\end{itemize}
+
+\paragraph{Comparison with \texttt{fpsketch}.}
+Weighted MinHash is more accurate than \texttt{fpsketch} at equal $d$:
+its RMSE is about half that of \texttt{fpsketch} in our experiments
+(e.g.\@ \res{acc-ecfp4-binary-minhash-128-rmse} vs.\@ \res{acc-ecfp4-binary-fpsketch-128-rmse} at $d = 128$ on binary ECFP4;
+Figures~\ref{fig:accuracy-count} and~\ref{fig:accuracy-binary}).
+However, its similarity matrices are not computed with matrix multiplications,
+its outputs are not differentiable with respect to feature weights,
+and encoding with ICWS costs $O(d \cdot \mathrm{nnz}(\mathbf{x}))$,
+compared with $O(d + m\|\mathbf{x}\|_1)$ for \texttt{fpsketch}.
+Straightforward implementations pre-draw tables of random variables of size $O(dD)$,
+but the randomness can be generated on the fly by hashing feature indices (as \texttt{fpsketch} does),
+so we do not regard memory as an intrinsic disadvantage.
+Our implementation does this to avoid excessive memory usage.
+
+\subsubsection{Tanimoto Random Features}
+\label{sec:rw:trf}
+
+Tanimoto Random Features (TRF) \citep{tripp2023tanimoto} turn weighted MinHash samples into vectors.
+Each sample is mapped through a fixed random function $\xi_k$ with values in $\{\pm 1\}$,
+giving the feature vector $\mathbf{z}(\mathbf{x}) = \frac{1}{\sqrt d}\big(\xi_1(s_1(\mathbf{x})), \ldots, \xi_d(s_d(\mathbf{x}))\big)$.
+In $\mathbf{z}(\mathbf{x}) \cdot \mathbf{z}(\mathbf{y})$, each matching sample contributes exactly $1/d$,
+and each non-matching sample contributes $\pm 1/d$ with equal probability.
+The dot product is therefore an unbiased estimate of $T$ with variance $(1 - T^2)/d$.
+TRF has:
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{}
+
+  \emph{Explanation}: inherited from weighted MinHash.
+
+  \item \textbf{GPU:} \yes{}
+
+  \emph{Explanation}: the estimates are plain dot products $Z Z^\top$, computed with a single matrix multiplication
+  (even simpler than Claim~\ref{claim:tdot-is-efficient}).
+  Computing the features themselves is part of the encoding step, which is excluded from this criterion.
+
+  \item \textbf{Consistent:} \yes{}
+
+  \emph{Explanation}: unbiased with variance $(1 - T^2)/d \to 0$.%
+  \footnote{
+    The reference code of \citet{tripp2023tanimoto} hashes each sample into 4096 bins before applying $\xi_k$,
+    which adds a small bias of $(1 - T)/4096$ that does not vanish as $d \to \infty$.
+    Our implementation instead hashes each sample directly to a sign, so it has no such bias.
+  }
+
+  \item \textbf{Low bias:} \yes{}
+
+  \emph{Explanation}: unbiased (as above).
+
+  \item \textbf{Uniform acc.:} \yes{}
+
+  \emph{Explanation}: the variance $(1 - T^2)/d$ depends only on $T$.
+
+  \item \textbf{No fit:} \yes{}
+
+  \emph{Explanation}: inherited from weighted MinHash.
+
+  \item \textbf{Differentiable:} \no{}
+
+  \emph{Explanation}: the features are a fixed function of the weighted MinHash samples,
+  so they are also piecewise constant in the feature weights.
+
+  \item \textbf{PD:} \yes{}
+
+  \emph{Explanation}: every matrix $Z Z^\top$ is positive semi-definite.
+\end{itemize}
+
+\paragraph{Comparison with \texttt{fpsketch}.}
+Both TRF and \texttt{fpsketch} produce $d$-dimensional vectors whose similarity is computed with a matrix multiplication,
+and both have errors that do not depend on fingerprint size.
+However, a non-matching sample still contributes a random $\pm 1$ term to TRF's estimate,
+so TRF has the larger variance:
+$(1 - T^2)/d$, compared with at most $(1 - T)^2(1 + 3T)^2/(4d)$ to leading order for \texttt{fpsketch} (Corollary~\ref{cor:fpsketch-uniform}).
+The ratio of the second to the first is at most $0.53$ for every $T \in [0, 1]$.
+At $T = 0.1$ (plugging into the two variances) this predicts that TRF's RMSE is $1.7\times$ that of \texttt{fpsketch},
+matching our measurements (e.g.\@ \res{acc-ecfp4-binary-trf-128-rmse} vs.\@ \res{acc-ecfp4-binary-fpsketch-128-rmse} at $d = 128$ on binary ECFP4,
+a ratio of \res{acc-ecfp4-binary-trf-128-over-fpsketch}).
+TRF's encoding also inherits the $O(d \cdot \mathrm{nnz}(\mathbf{x}))$ cost of weighted MinHash,
+and its features are not differentiable with respect to feature weights.
+One genuine advantage of TRF is that its kernel is a plain linear kernel in the features,
+which allows weight-space GP inference in $O(nd^2)$ time.
+\texttt{fpsketch}'s kernel is $\Tdot$ of the features, which is not linear,
+so it still requires an $n \times n$ kernel matrix or other approximate inference approaches.
+
+\subsubsection{\texttt{fpsketch}}
+\label{sec:rw:fpsketch}
+
+For completeness, the entries for \texttt{fpsketch} in Table~\ref{tab:methods} are justified as follows:
+
+\begin{itemize}
+  \item \textbf{Counts:} \yes{} \emph{Explanation}: via the unary encoding (\S\ref{sec:fpsketch}).
+  \item \textbf{GPU:} \yes{} \emph{Explanation}: estimates are $\Tdot$ of the sketches (Claim~\ref{claim:tdot-is-efficient}).
+  \item \textbf{Consistent:} \yes{} \emph{Explanation}: the bias is $O(1/d)$ and the variance is $O(1/d)$ (Theorem~\ref{thm:fpsketch}),
+        so the mean squared error goes to 0, and the estimate converges to $T$ in probability.
+  \item \textbf{Low bias:} \yes{} \emph{Explanation}: the leading bias is at most $0.26/d$ (Corollary~\ref{cor:fpsketch-uniform});
+        empirically, its mean error is at most $0.003$ in magnitude at $d = 128$ in all four of our settings.
+  \item \textbf{Uniform acc.:} \yes{} \emph{Explanation}: the bounds of Corollary~\ref{cor:fpsketch-uniform} hold for every pair of fingerprints.
+  \item \textbf{No fit:} \yes{} \emph{Explanation}: depends only on the hash functions.
+  \item \textbf{Differentiable:} \yes{} \emph{Explanation}: CountSketch is linear, so per-feature weights applied after the unary encoding
+        give estimates that are differentiable in the weights (Appendix~\ref{sec:differentiability}).
+  \item \textbf{PD:} \yes{} \emph{Explanation}: Claim~\ref{claim:t-tdot-are-pd}, with $\psi = \varphi$.
+        This requires $\Tdot$ to be PD on vectors with negative entries, since sketches have negative entries.
+\end{itemize}

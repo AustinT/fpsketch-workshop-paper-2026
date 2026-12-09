@@ -1,0 +1,296 @@
+% Statements only (no proofs): sketched dot-product moments (Prop.), bias/variance of fpsketch (Thm.),
+% uniform bounds (Cor.), and folding bias with min-max Tanimoto (Prop., Cor.).
+% NOTE: included inside the aiwritten box opened in the main file.
+
+% ---------------------------------------------------------------------------
+\subsection{Setting and notation}
+\label{sec:theory-notation}
+
+\paragraph{Fingerprints and summary statistics.}
+Throughout, $\mathbf{x}, \mathbf{y} \in \mathbb{Z}_{\ge 0}^D$ are two fixed count fingerprints, not both zero
+(binary fingerprints are the special case $\mathbf{x}, \mathbf{y} \in \{0,1\}^D$).
+As in \S\ref{sec:fpsketch} and Appendix~\ref{app:unary-derivation}, the \emph{unary encoding} $u(\mathbf{x})$ is the binary vector indexed by
+\emph{rungs} $r = (i, k)$, $i \in [D]$, $k \in \{1, 2, \ldots\}$, with $u(\mathbf{x})_{(i,k)} = 1$ if $k \le x_i$ and $0$ otherwise.
+All results are stated in terms of the following quantities:
+\begin{align*}
+  a &= \textstyle\sum_i x_i = \|u(\mathbf{x})\|^2,
+  &
+  b &= \textstyle\sum_i y_i = \|u(\mathbf{y})\|^2,
+  &
+  c &= \textstyle\sum_i \min(x_i, y_i) = u(\mathbf{x}) \cdot u(\mathbf{y}),
+  \\
+  U &= \textstyle\sum_i \max(x_i, y_i) = a + b - c,
+  &
+  T &= c / U = T(\mathbf{x}, \mathbf{y}).
+\end{align*}
+$U$ is the number of rungs in the union of the supports of $u(\mathbf{x})$ and $u(\mathbf{y})$.
+These $U$ rungs split into $c$ rungs that are shared, $a - c$ that belong only to $\mathbf{x}$,
+and $b - c$ that belong only to $\mathbf{y}$. We write the corresponding fractions as
+\begin{equation*}
+  T = \frac{c}{U},
+  \qquad
+  \pi_x = \frac{a - c}{U},
+  \qquad
+  \pi_y = \frac{b - c}{U},
+  \qquad
+  T + \pi_x + \pi_y = 1 .
+\end{equation*}
+The error of \texttt{fpsketch} depends on the pair only through the quantity
+\begin{equation}
+  \omega
+  = \frac{ab - c^2}{U^2}
+  = T(1 - T) + \pi_x \pi_y ,
+  \label{eq:omega}
+\end{equation}
+where the second equality follows from substituting $a = (T + \pi_x)U$ and $b = (T + \pi_y)U$.
+For folding we also need the number of distinct substructures in the pair,
+$D_{xy} = |\{i : x_i + y_i > 0\}|$, and the \emph{excess} counts
+\begin{equation*}
+  \alpha_i = \max(x_i - y_i, 0),
+  \qquad
+  \beta_i = \max(y_i - x_i, 0),
+  \qquad
+  I = \{ i : \alpha_i > 0 \},
+  \qquad
+  J = \{ j : \beta_j > 0 \}.
+\end{equation*}
+$I$ and $J$ are the substructures that occur more often in $\mathbf{x}$ and in $\mathbf{y}$ respectively;
+they are disjoint, and $\sum_i \alpha_i = a - c$, $\sum_j \beta_j = b - c$. Define
+\begin{equation}
+  \theta_{ij} = \min(\alpha_i, \beta_j) \quad (i \in I,\ j \in J),
+  \qquad
+  \Gamma_1 = \sum_{i \in I} \sum_{j \in J} \theta_{ij},
+  \qquad
+  \Gamma_2 = \sum_{i \in I} \sum_{j \in J} \theta_{ij}^2 .
+  \label{eq:gamma}
+\end{equation}
+For binary fingerprints $\theta_{ij} = 1$, so $\Gamma_1 = \Gamma_2 = |I|\,|J| = (a - c)(b - c)$.
+
+\paragraph{\texttt{fpsketch}.}
+\texttt{fpsketch} with output dimension $d$ and $m$ blocks (we assume $m$ divides $d$) uses
+block width $w = d/m$, and for each block $j \in [m]$ a column hash $h_j$ from rungs to $[w]$ and a sign hash $\sigma_j$ from rungs to $\{\pm 1\}$.
+Block $j$ is the CountSketch matrix $S_j \in \mathbb{R}^{w \times \infty}$ with entries $(S_j)_{l, r} = \sigma_j(r)\,\1[h_j(r) = l]$, and
+\begin{equation*}
+  \varphi(\mathbf{x}) = \tfrac{1}{\sqrt m}\big(S_1 u(\mathbf{x}),\, \ldots,\, S_m u(\mathbf{x})\big) \in \mathbb{R}^d ,
+\end{equation*}
+which is what Algorithm~\ref{alg:fpsketch-abstract} computes when $m$ divides $d$
+(rung $(i, k)$ corresponds to iteration $r = k - 1$ there; $u(\mathbf{x})$ is never materialized).
+The same hash functions are used for every molecule.
+The similarity estimate is $\Tdot$ applied to the sketches. Writing
+\begin{equation*}
+  X = \varphi(\mathbf{x}) \cdot \varphi(\mathbf{y}),
+  \qquad
+  N_x = \|\varphi(\mathbf{x})\|^2,
+  \qquad
+  N_y = \|\varphi(\mathbf{y})\|^2,
+  \qquad
+  Y = N_x + N_y - X,
+\end{equation*}
+the estimate is $\That = X / Y = \Tdot(\varphi(\mathbf{x}), \varphi(\mathbf{y}))$.
+Since $Y = \tfrac12\big(N_x + N_y + \|\varphi(\mathbf{x}) - \varphi(\mathbf{y})\|^2\big)$, $Y = 0$ only if both sketches are zero.
+This can happen (e.g.\@ two rungs of $\mathbf{x}$ canceling in the same bin), so on this event we set $\That$ to an arbitrary
+fixed value in $[-1/3, 1]$; none of our results depend on this choice.
+
+\paragraph{Folding.}
+Folding with output dimension $d$ uses a hash $g : [D] \to [d]$ and maps $\mathbf{x}$ to
+$F\mathbf{x} \in \mathbb{Z}_{\ge 0}^d$ with $(F\mathbf{x})_l = \sum_{i : g(i) = l} x_i$.
+We analyze the folded min-max similarity $\Tfold = T(F\mathbf{x}, F\mathbf{y})$
+(the dot-product variant $\Tdot(F\mathbf{x}, F\mathbf{y})$ is discussed at the end of \S\ref{sec:theory-folding}).
+
+\paragraph{Randomness.}
+All expectations, variances and probabilities are over the random hash functions, with $\mathbf{x}$ and $\mathbf{y}$ fixed.
+As is standard in the analysis of hashing-based sketches, we idealize the hash functions as fully random:
+
+\begin{assumption}[ideal hashing]
+  \label{ass:ideal-hashing}
+  For \texttt{fpsketch}, the values $h_j(r)$ and $\sigma_j(r)$ over all rungs $r$ and blocks $j$ are mutually independent,
+  with $h_j(r)$ uniform on $[w]$ and $\sigma_j(r)$ uniform on $\{\pm 1\}$.
+  For folding, the values $g(i)$ are independent and uniform on $[d]$.
+\end{assumption}
+
+In practice the hashes are deterministic functions of a seed (\S\ref{sec:fpsketch-appendix}),
+so ``random'' should be read as ``over the choice of seed''.
+The results describe a single pair $(\mathbf{x}, \mathbf{y})$; since every molecule is sketched with the same hash functions,
+the errors of different pairs are \emph{not} independent of each other.
+
+% ---------------------------------------------------------------------------
+\subsection{Results for \texttt{fpsketch}}
+\label{sec:theory-fpsketch}
+
+The first result is exact: the sketched dot products are unbiased, and their covariances do not depend on the number of blocks $m$.
+
+\begin{proposition}[moments of sketched dot products]
+  \label{prop:moments}
+  Under Assumption~\ref{ass:ideal-hashing}, for any $m$ dividing $d$,
+  $\E[X] = c$, $\E[N_x] = a$, $\E[N_y] = b$, and
+  \begin{align*}
+    d \Var[X] &= ab + c^2 - 2c,
+    &
+    d \Var[N_x] &= 2a^2 - 2a,
+    &
+    d \Var[N_y] &= 2b^2 - 2b,
+    \\
+    d \Cov[N_x, N_y] &= 2c^2 - 2c,
+    &
+    d \Cov[X, N_x] &= 2ac - 2c,
+    &
+    d \Cov[X, N_y] &= 2bc - 2c.
+  \end{align*}
+\end{proposition}
+
+The Tanimoto estimate $\That$ is a ratio of these dot products, so it is not exactly unbiased.
+Its bias and variance are given to leading order by the following theorem.
+
+\begin{theorem}[bias and variance of \texttt{fpsketch}]
+  \label{thm:fpsketch}
+  Under Assumption~\ref{ass:ideal-hashing}, $\That \in [-1/3, 1]$ always, and $\That = 1$ whenever $\mathbf{x} = \mathbf{y}$ and $\varphi(\mathbf{x}) \neq 0$.
+  Furthermore, there is a constant $C_m$ depending only on $m$ such that
+  \begin{align}
+    \Big| \E[\That] - T - \frac{(1 - 3T)\,\omega}{d} \Big|
+    &\le C_m \Big( \frac{1}{d^{3/2}} + \frac{1}{U d} \Big),
+    \label{eq:fps-bias}
+    \\
+    \Big| \Var[\That] - \frac{(1 - T)(1 + 3T)\,\omega}{d} \Big|
+    &\le C_m \Big( \frac{1}{d^{3/2}} + \frac{1}{U d} \Big),
+    \label{eq:fps-var}
+  \end{align}
+  where $\omega = (ab - c^2)/U^2$ is defined in \eqref{eq:omega}.
+\end{theorem}
+
+In words: the leading terms are of order $1/d$, and the remainders in \eqref{eq:fps-bias}--\eqref{eq:fps-var}
+are smaller than $1/d$ by a factor $O(1/\sqrt d + 1/U)$
+(this does not mean the remainder is small relative to the leading term itself, which vanishes at $T = 1/3$
+for the bias and as $\omega \to 0$ for both), so for large $d$ and large fingerprints,
+\begin{equation*}
+  \E[\That] \approx T + \frac{(1 - 3T)\,\omega}{d},
+  \qquad
+  \mathrm{SD}[\That] \approx \sqrt{\frac{(1 - T)(1 + 3T)\,\omega}{d}} .
+\end{equation*}
+Because $\omega$ is bounded, these leading terms admit bounds that hold for \emph{every} pair of fingerprints:
+
+\begin{corollary}[uniform bounds]
+  \label{cor:fpsketch-uniform}
+  For every pair, $\omega \le (1 - T)(1 + 3T)/4$, with equality if and only if $a = b$. Consequently the leading terms in
+  Theorem~\ref{thm:fpsketch} satisfy
+  \begin{gather*}
+    \frac{|1 - 3T|\,\omega}{d}
+    \;\le\; \frac{(1 - T)\,|1 - 9T^2|}{4d}
+    \;\le\; \frac{0.257}{d},
+    \\
+    \sqrt{\frac{(1 - T)(1 + 3T)\,\omega}{d}}
+    \;\le\; \frac{(1 - T)(1 + 3T)}{2\sqrt d}
+    \;\le\; \frac{2}{3\sqrt d},
+  \end{gather*}
+  and the leading bias is at most $|1 - 3T|/(2\sqrt d) \le 1/(2\sqrt d)$ times the leading standard deviation.
+  The leading bias is positive for $T < 1/3$, zero at $T = 1/3$ and negative for $T > 1/3$.
+\end{corollary}
+
+\paragraph{Remarks.}
+\begin{itemize}
+  \item \emph{Size independence.}
+        The leading terms depend on the pair only through the fractions $(T, \pi_x, \pi_y)$ (Equation~\ref{eq:omega}).
+        They are unchanged if every count in both fingerprints is multiplied by the same constant, or if the fingerprints are enlarged while keeping these fractions fixed,
+        and the remainder terms in Theorem~\ref{thm:fpsketch} only get smaller as $U$ grows.
+        This is the precise sense in which the accuracy of \texttt{fpsketch} does not degrade for larger fingerprints.
+        For example, for a typical pair of unrelated molecules ($T \approx 0.1$, $a \approx b$), the standard deviation is
+        $\approx (0.9)(1.3)/(2\sqrt d) = 0.585/\sqrt d$ regardless of the fingerprint used.
+  \item \emph{Why there is a bias at all.}
+        The bias arises only from the nonlinearity of the ratio $X/Y$; it is $-\Cov[X - TY, Y]/U^2$ to leading order (\S\ref{sec:theory-proofs}).
+        It is negligible compared to the standard deviation, so we do not attempt to correct it.
+  \item \emph{The role of the blocks.}
+        By Proposition~\ref{prop:moments}, the number of blocks $m$ has no effect on second moments, and therefore no effect on the leading terms of Theorem~\ref{thm:fpsketch}.
+        It does affect the $O(1/(Ud))$ remainder, which comes from rare collisions between individual rungs. For example, for two disjoint one-hot
+        fingerprints ($a = b = 1$, $c = 0$, $U = 2$), a direct calculation (\S\ref{sec:theory-proofs}) gives
+        $\E[\That] - T = \frac{m^2}{(4m^2 - 1)\,d} + O(d^{-2})$,
+        i.e.\@ $1/(3d)$ for $m = 1$ and $0.254/d$ for $m = 4$, compared to the leading term $\omega/d = 1/(4d)$.
+        More generally, the blocks affect only higher-order properties of the error, such as how heavy its tails are,
+        and not its bias or variance to leading order.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\subsection{Results for folding}
+\label{sec:theory-folding}
+
+The same questions can be asked of folding with min-max Tanimoto. Its behavior is qualitatively different:
+its error has a deterministic sign, and its bias grows with the size of the fingerprints.
+
+\begin{proposition}[folding with min-max Tanimoto]
+  \label{prop:folding}
+  Let
+  \begin{equation*}
+    G = \sum_{l=1}^d \min\Big( \sum_{i : g(i) = l} \alpha_i,\ \sum_{i : g(i) = l} \beta_i \Big)
+  \end{equation*}
+  be the excess counts of $\mathbf{x}$ and $\mathbf{y}$ that folding matches up by putting them in the same bin. Then:
+  \begin{enumerate}
+    \item[(a)] For every hash function $g$,
+          \begin{equation*}
+            \Tfold - T = \frac{(1 + T)\, G}{U - G} \;\ge\; 0,
+            \qquad
+            0 \le G \le U/2 .
+          \end{equation*}
+          In particular folding never underestimates min-max Tanimoto similarity.
+    \item[(b)] Under Assumption~\ref{ass:ideal-hashing}, for every $d$,
+          \begin{equation*}
+            \Big(1 - \frac{D_{xy}}{d}\Big) \frac{(1 + T)\,\Gamma_1}{U d}
+            \;\le\;
+            \E[\Tfold] - T
+            \;\le\;
+            \frac{(1 + T)\,\Gamma_1}{U d}
+            + (1 + T) \Big( \frac{(1 - T)^2}{2d} + \frac{2\Gamma_1^2}{U^2 d^2} \Big).
+          \end{equation*}
+    \item[(c)] Under Assumption~\ref{ass:ideal-hashing}, let $t_{ij} = (1 + T)\,\theta_{ij} / (U - \theta_{ij})$ for $i \in I$, $j \in J$. Then
+          \begin{gather*}
+            \Big| \E[\Tfold] - T - \frac{1}{d} \sum_{i \in I, j \in J} t_{ij} \Big| \le \frac{D_{xy}^4}{d^2},
+            \\
+            \Big| \Var[\Tfold] - \frac{1}{d} \sum_{i \in I, j \in J} t_{ij}^2 \Big| \le \frac{2 D_{xy}^4}{d^2} \quad (\text{if } d \ge D_{xy}^2).
+          \end{gather*}
+  \end{enumerate}
+\end{proposition}
+
+Since $t_{ij} = \frac{(1 + T) \theta_{ij}}{U} \big(1 + O(\theta_{ij}/U)\big)$ and $\theta_{ij}$ is at most the largest count difference
+(usually a small integer), Proposition~\ref{prop:folding} says that, to leading order,
+\begin{equation}
+  \E[\Tfold] - T \approx \frac{(1 + T)\,\Gamma_1}{U d},
+  \qquad
+  \mathrm{SD}[\Tfold] \approx \frac{(1 + T)\sqrt{\Gamma_2}}{U \sqrt d} .
+  \label{eq:folding-leading}
+\end{equation}
+The lower bound in (b) shows that the leading bias is accurate as soon as $D_{xy} \ll d$;
+the conditions in (c) are cruder, and simply ensure that collisions between more than two substructures are rare.
+
+\begin{corollary}[folding bias grows with fingerprint size]
+  \label{cor:folding-size}
+  To leading order, the bias of $\Tfold$ is at least $(1 + T)\,|I|\,|J| / (U d)$.
+  For binary fingerprints,
+  \begin{equation*}
+    \E[\Tfold] - T \approx \frac{(1 + T)\,\pi_x \pi_y\, U}{d},
+    \qquad
+    \mathrm{SD}[\Tfold] \approx \frac{(1 + T)\sqrt{\pi_x \pi_y}}{\sqrt d}.
+  \end{equation*}
+\end{corollary}
+
+\paragraph{Remarks.}
+\begin{itemize}
+  \item \emph{Comparison with \texttt{fpsketch}.}
+        Both methods have a standard deviation of order $1/\sqrt d$ that depends only on the fractions $(T, \pi_x, \pi_y)$.
+        The difference is the bias: for \texttt{fpsketch} it is $O(1/d)$ uniformly over all pairs (Corollary~\ref{cor:fpsketch-uniform}),
+        while for folding it is proportional to $U/d$, i.e.\@ to the number of substructures per molecule divided by $d$ (Corollary~\ref{cor:folding-size}).
+        This explains why folding is accurate for small fingerprints at large $d$, but inaccurate for rich fingerprints or small $d$.
+  \item \emph{When is folding more accurate?}
+        Folding's standard deviation is slightly \emph{smaller} than that of \texttt{fpsketch}.
+        For example, for binary fingerprints with $a = b$ (so $\pi_x = \pi_y = (1 - T)/2$),
+        the two are $(1 - T)(1 + T)/(2\sqrt d)$ and $(1 - T)(1 + 3T)/(2\sqrt d)$ respectively.
+        Comparing mean squared errors using the leading terms, folding is more accurate for this pair exactly when
+        \begin{equation*}
+          d > \frac{(1 + T)^2 (1 - T)^2}{16\, T (1 + 2T)}\, U^2 ,
+        \end{equation*}
+        e.g.\@ $d > 0.51\, U^2$ at $T = 0.1$. The crossover dimension grows quadratically with fingerprint size.
+        Since this ignores the higher-order terms, it should be read as a scaling law rather than a precise threshold.
+  \item \emph{Folding with $\Tdot$.}
+        For the dot-product formula on folded counts, a direct calculation gives
+        $\E[F\mathbf{x} \cdot F\mathbf{y}] = \mathbf{x} \cdot \mathbf{y} + (ab - \mathbf{x} \cdot \mathbf{y})/d$ and
+        $\E\|F\mathbf{x}\|^2 = \|\mathbf{x}\|^2 + (a^2 - \|\mathbf{x}\|^2)/d$.
+        Therefore $\Tdot(F\mathbf{x}, F\mathbf{y})$ converges to $\Tdot(\mathbf{x}, \mathbf{y})$ as $d \to \infty$, which differs from $T(\mathbf{x}, \mathbf{y})$
+        for count fingerprints by an amount that does not shrink with $d$.
+        At finite $d$ it also has a collision inflation that, as for $\Tfold$, grows with the number of substructures.
+\end{itemize}
