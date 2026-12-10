@@ -1,5 +1,7 @@
 # fpsketch workshop paper (2026)
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.15163-b31b1b.svg)](https://arxiv.org/abs/2612.15163)
+
 Source, code and raw results for the paper
 **"fpsketch: GPU-friendly min-max Tanimoto similarity for count fingerprints"**
 (Austin Tripp, ML4Molecules workshop, 2026).
@@ -93,6 +95,22 @@ experiments run offline. Please cite the original sources if you use them:
   Development", NeurIPS Datasets and Benchmarks, 2021; <https://tdcommons.ai>).
   Each task comes from its own original publication. See the TDC website for
   the per-dataset sources and licenses.
+
+## Citation
+
+If you use this work, please cite:
+
+```bibtex
+@misc{tripp2026fpsketch,
+  title         = {fpsketch: {GPU}-friendly min-max {Tanimoto} similarity for count fingerprints},
+  author        = {Tripp, Austin},
+  year          = {2026},
+  eprint        = {2612.15163},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2612.15163},
+  note          = {ML4Molecules workshop}
+}
+```
 
 ## License
 
