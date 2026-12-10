@@ -1,0 +1,461 @@
+% Poster for the ML4Molecules workshop: A1 (59.4 cm x 84.1 cm), portrait. The board allows 61 x 85 cm.
+% Build with ./build.sh (pdflatex). Figures and numbers are re-used from ../experiments/.
+\documentclass[17pt, blockverticalspace=7mm]{tikzposter}
+% tikzposter has no custom-size option: set the A1 page with geometry and
+% recompute the layout widths it derived from the default (a0) page at load time.
+\geometry{paperwidth=594mm, paperheight=841mm, margin=9mm}
+\makeatletter
+\setlength{\TP@visibletextwidth}{\textwidth-2\TP@innermargin}
+\setlength{\TP@visibletextheight}{\textheight-2\TP@innermargin}
+\makeatother
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amsfonts}
+\usepackage[default]{sourcesanspro}      % body font
+\usepackage[scale=0.88]{sourcecodepro}   % monospace font
+\usepackage[italic]{mathastext}          % math in the body font
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{pifont}
+\usepackage{colortbl}
+\usepackage{qrcode}
+\usepackage{fontawesome5}
+\usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta, positioning, fit, calc, shapes.geometric, decorations.pathmorphing}
+
+\graphicspath{{../experiments/figures/}}
+
+% ---------------------------------------------------------------- numbers
+% The same numbers the paper quotes (generated from the result CSVs).
+\newcommand{\res}[1]{\ifcsname res:#1\endcsname\csname res:#1\endcsname\else\textbf{\textcolor{red}{??#1}}\fi}
+\input{../experiments/tables/numbers.tex}
+
+% ---------------------------------------------------------------- colours
+\definecolor{navy}{HTML}{16324F}
+\definecolor{azure}{HTML}{1F77B4}   % fpsketch's colour in the figures
+\definecolor{pale}{HTML}{EAF2F9}
+\definecolor{pagebg}{HTML}{EEF3F8}
+\definecolor{ok}{HTML}{2E8B57}
+\definecolor{bad}{HTML}{C0392B}
+\definecolor{accent}{HTML}{E8710A}  % orange, as in the figures' folding lines
+\definecolor{codebg}{RGB}{248,248,250}
+\definecolor{codeframe}{RGB}{200,200,210}
+\definecolor{codekw}{RGB}{0,92,170}
+\definecolor{codecomment}{RGB}{110,120,130}
+\definecolor{codestr}{RGB}{163,21,21}
+
+% ---------------------------------------------------------------- macros
+\newcommand{\Tdot}{T_{\text{dot}}}
+\newcommand{\fps}{\textcolor{azure}{\textbf{\texttt{fpsketch}}}}
+\newcommand{\yes}{\textcolor{ok}{\ding{51}}}
+\newcommand{\no}{\textcolor{bad}{\ding{55}}}
+\renewcommand{\labelitemi}{\textcolor{azure}{\raisebox{0.1ex}{\scriptsize\ding{110}}}}
+% round number badge for block titles
+\newcommand{\bodytext}{\fontsize{22}{26.5}\selectfont} % block text, a step up from the default 20.7pt
+\newcommand{\hd}[1]{{\small\bfseries\color{navy}#1}}
+\newcommand{\badge}[1]{\tikz[baseline=(b.base)]\node[circle, fill=accent, text=white, inner sep=1.6pt, minimum size=1.15em, font=\bfseries](b){#1};}
+
+% ---------------------------------------------------------------- theme
+\definecolorstyle{fpstyle}{
+  \definecolor{colorOne}{HTML}{16324F}
+  \definecolor{colorTwo}{HTML}{1F77B4}
+  \definecolor{colorThree}{HTML}{EAF2F9}
+}{
+  \colorlet{backgroundcolor}{pagebg}
+  \colorlet{framecolor}{azure}
+  \colorlet{titlefgcolor}{white}
+  \colorlet{titlebgcolor}{navy}
+  \colorlet{blocktitlebgcolor}{pale}
+  \colorlet{blocktitlefgcolor}{navy}
+  \colorlet{blockbodybgcolor}{white}
+  \colorlet{blockbodyfgcolor}{black}
+  \colorlet{innerblocktitlebgcolor}{navy}
+  \colorlet{innerblocktitlefgcolor}{white}
+  \colorlet{innerblockbodybgcolor}{white}
+  \colorlet{innerblockbodyfgcolor}{black}
+  \colorlet{notefgcolor}{black}
+  \colorlet{notebgcolor}{pale}
+  \colorlet{noteframecolor}{azure}
+}
+
+% Title: navy-to-blue gradient with a faint honeycomb (a nod to ring systems).
+\makeatletter
+\definetitlestyle{fpstitle}{
+  width=\TP@visibletextwidth, roundedcorners=0, linewidth=0pt, innersep=14mm,
+  titletotopverticalspace=0mm, titletoblockverticalspace=7mm,
+  titlegraphictotitledistance=10pt, titletextscale=1
+}{
+  \begin{scope}
+    \clip[rounded corners=5mm] (\titleposleft,\titleposbottom) rectangle (\titleposright,\titlepostop);
+    \shade[left color=navy, right color=azure!80!navy] (\titleposleft,\titleposbottom) rectangle (\titleposright,\titlepostop);
+    \begin{scope}[shift={(\titleposright,\titleposbottom)}, white, line width=1.4pt]
+      \foreach \i in {0,...,13}{%
+        \foreach \j in {-1,0,...,6}{%
+          \pgfmathsetmacro{\op}{max(0.02, 0.17-0.012*\i)}%
+          \draw[opacity=\op] ({-\i*1.65cm+0.2cm}, {\j*1.9cm+mod(\i,2)*0.95cm})
+            +(0:1.1cm) -- +(60:1.1cm) -- +(120:1.1cm) -- +(180:1.1cm) -- +(240:1.1cm) -- +(300:1.1cm) -- cycle;
+        }%
+      }
+      \foreach \i/\j in {1/2, 2/3, 4/1, 3/0, 6/2}{%
+        \fill[opacity=0.07] ({-\i*1.65cm+0.2cm}, {\j*1.9cm+mod(\i,2)*0.95cm})
+          +(0:1.1cm) -- +(60:1.1cm) -- +(120:1.1cm) -- +(180:1.1cm) -- +(240:1.1cm) -- +(300:1.1cm) -- cycle;
+      }
+    \end{scope}
+  \end{scope}
+}
+
+% Blocks: white card with a soft shadow, a tinted title band and an accent rule.
+\defineblockstyle{fps}{
+  titlewidthscale=1, bodywidthscale=1, titleleft,
+  titleoffsetx=0pt, titleoffsety=0pt, bodyoffsetx=0pt, bodyoffsety=0pt,
+  bodyverticalshift=0pt, roundedcorners=0, linewidth=0pt,
+  titleinnersep=6mm, bodyinnersep=7mm
+}{
+  \fill[black!9, rounded corners=3mm] ($(blockbody.south west)+(1.4mm,-1.4mm)$) rectangle ($(blocktitle.north east)+(1.4mm,-1.4mm)$);
+  \fill[white, rounded corners=3mm] (blockbody.south west) rectangle (blocktitle.north east);
+  \ifBlockHasTitle
+    \begin{scope}
+      \clip[rounded corners=3mm] (blockbody.south west) rectangle (blocktitle.north east);
+      \fill[pale] (blocktitle.south west) rectangle (blocktitle.north east);
+    \end{scope}
+    \draw[azure, line width=1.6pt] (blocktitle.south west) -- (blocktitle.south east);
+  \fi
+  \draw[azure!35, line width=0.8pt, rounded corners=3mm] (blockbody.south west) rectangle (blocktitle.north east);
+}
+% Blocks that draw nothing, for the full-width hero.
+\defineblockstyle{bare}{
+  titlewidthscale=1, bodywidthscale=1, titleleft,
+  titleoffsetx=0pt, titleoffsety=0pt, bodyoffsetx=0pt, bodyoffsety=0pt,
+  bodyverticalshift=0pt, roundedcorners=0, linewidth=0pt,
+  titleinnersep=0pt, bodyinnersep=0pt
+}{\relax}
+\makeatother
+
+\usetheme{Default}
+\usecolorstyle{fpstyle}
+\usetitlestyle{fpstitle}
+\useblockstyle{fps}
+\tikzposterlatexaffectionproofoff
+\pagecolor{pagebg}
+
+% ---------------------------------------------------------------- boxes
+\newtcolorbox{keybox}[1][]{
+  enhanced, colback=white, colframe=azure, boxrule=0pt, leftrule=5pt, arc=0pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt, #1}
+\newtcolorbox{warnbox}{
+  enhanced, colback=accent!9, colframe=accent, boxrule=0pt, leftrule=5pt, arc=0pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt}
+% white card around a figure
+\newtcolorbox{figcard}{
+  enhanced, colback=white, colframe=azure!30, boxrule=0.8pt, arc=2.5mm,
+  left=2mm, right=2mm, top=2mm, bottom=1mm, drop fuzzy shadow=black!35}
+
+\lstdefinestyle{pycode}{
+  language=Python,
+  basicstyle=\ttfamily\normalsize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestr},
+  columns=fixed, basewidth=0.5em, keepspaces=true,
+  aboveskip=0pt, belowskip=0pt,
+  showstringspaces=false, upquote=true,
+  deletekeywords={float}, deletekeywords=[2]{float}, morekeywords={None},
+  emph={torch,fpsketch}, emphstyle=\color{codekw},
+}
+
+% ---------------------------------------------------------------- title
+% white card holding a QR code and its label: \qrcard{url}{label}
+\newcommand{\qrcard}[2]{%
+  \tcbox[on line, enhanced, colback=white, colframe=white, arc=3mm, boxsep=2mm,
+    left=0mm, right=0mm, top=0mm, bottom=0mm, drop fuzzy shadow=black!50]{%
+    \begin{tabular}{c}
+      \qrcode[height=3.6cm]{#1}\\[-0.5mm]
+      {\normalsize\bfseries\color{navy}#2}
+    \end{tabular}}}
+\title{\texttt{fpsketch}: GPU-friendly min-max Tanimoto similarity for count fingerprints}
+\author{Austin Tripp}
+\settitle{%
+  \begin{minipage}[c]{0.70\linewidth}
+    \raggedright
+    {\bfseries\fontsize{52}{57}\selectfont\color{white}\texttt{fpsketch}: GPU-friendly min-max Tanimoto\\similarity for count fingerprints\par}
+    \vspace{4mm}
+    {\LARGE\color{white}\@author\quad\textcolor{white!70}{\textbar}\quad \texttt{www.austintripp.ca}\par}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.29\linewidth}
+    \raggedleft
+    \qrcard{https://arxiv.org/abs/2612.15163}{\faFile*\ arXiv}\hspace{3.5mm}%
+    \qrcard{https://github.com/AustinT/fpsketch}{\faGithub\ GitHub}\hspace{3.5mm}%
+    \qrcard{https://pypi.org/project/fpsketch/}{\faPython\ PyPI}
+  \end{minipage}%
+}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+% HERO: the whole algorithm in one picture (full width)
+% =====================================================================
+\useblockstyle{bare}
+\block{}{%
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+      every node/.style={font=\large},
+      op/.style={fill=accent, text=white, rounded corners=3mm, align=center, inner xsep=4mm, inner ysep=2.2mm, font=\bfseries\Large},
+      sub/.style={font=\large, text=navy!85, align=center},
+      big/.style={-{Stealth[length=6mm, width=7mm]}, line width=3.2pt, accent},
+      head/.style={font=\bfseries\large, text=navy, align=center}]
+    % card
+    \fill[black!9, rounded corners=4mm] (-0.5+0.15,-3.95-0.15) rectangle (53.1+0.15,3.95-0.15);
+    \fill[white, rounded corners=4mm] (-0.5,-3.95) rectangle (53.1,3.95);
+    \draw[azure!35, line width=0.8pt, rounded corners=4mm] (-0.5,-3.95) rectangle (53.1,3.95);
+
+    % --- 1: molecule + count fingerprint
+    \node at (2.7,0.2) {\includegraphics[width=5.2cm]{toy_mol3.png}};
+    \node[sub] at (2.7,-2.3) {1-butanol};
+    \node[head] at (8.8,3.2) {count fingerprint $\mathbf{x}$};
+    \foreach \x/\n/\lab in {6.9/1/{CH$_3$-}, 8.8/3/{-CH$_2$-}, 10.7/1/{-OH}}{
+      \fill[navy] (\x-0.7,-1.7) rectangle (\x+0.7,-1.7+0.8*\n);
+      \node[text=white, font=\bfseries\Large] at (\x,-1.7+0.8*\n/2) {\n};
+      \node[sub] at (\x,-2.3) {\lab};
+    }
+    \draw[navy!60, line width=1pt] (5.9,-1.7) -- (11.7,-1.7);
+
+    % --- arrow 1: unary encoding
+    \draw[big] (12.2,0) -- (17.0,0);
+    \node[op] at (14.6,1.15) {unary\\[-1pt]encoding};
+    \node[sub] at (14.6,-1.7) {a count of $c$\\becomes $c$\\binary ``rungs''};
+
+    % --- 2: rungs
+    \node[head] at (19.5,3.2) {binary rungs $u(\mathbf{x})$};
+    \foreach \y/\lab in {1.8/{CH$_3$-}, 0.9/{-CH$_2$- (1st)}, 0.0/{-CH$_2$- (2nd)}, -0.9/{-CH$_2$- (3rd)}, -1.8/{-OH}}{
+      \fill[azure] (21.8,\y-0.38) rectangle (22.7,\y+0.38);
+      \node[sub, anchor=east] at (21.6,\y) {\lab};
+    }
+
+    % --- CountSketch hashing lines (rung -> bin, with random sign)
+    \draw[azure,  line width=2.4pt, opacity=0.9] (22.8, 1.8) to[out=0,in=180] (29.5, 1.8);
+    \draw[accent, line width=2.4pt, opacity=0.9] (22.8, 0.9) to[out=0,in=180] (29.5, 0.6);
+    \draw[azure,  line width=2.4pt, opacity=0.9] (22.8, 0.0) to[out=0,in=180] (29.5,-0.6);
+    \draw[accent, line width=2.4pt, opacity=0.9] (22.8,-0.9) to[out=0,in=180] (29.5, 1.55);
+    \draw[azure,  line width=2.4pt, opacity=0.9] (22.8,-1.8) to[out=0,in=180] (29.5,-1.8);
+    \foreach \y/\c/\t in {1.8/azure/{$+$}, 0.9/accent/{$-$}, 0.0/azure/{$+$}, -0.9/accent/{$-$}, -1.8/azure/{$+$}}{
+      \node[circle, fill=\c, text=white, inner sep=0.5pt, minimum size=0.62cm, font=\bfseries\large] at (23.7,\y) {\t};
+    }
+    \node[op] at (26.6,3.1) {CountSketch};
+    \node[sub] at (26.2,-3.1) {hash each rung to one of $d$ bins,\\add it with a random sign};
+
+    % --- 3: dense vector z (the example from the paper's appendix: bin 1 has a collision that cancels)
+    \node[head] at (32.0,3.2) {dense $\mathbf{z}\in\mathbb{R}^d$};
+    \foreach \y/\txt/\c/\fg in {1.8/{0}/white/navy, 0.6/{$-1$}/accent/white, -0.6/{$+1$}/azure/white, -1.8/{$+1$}/azure/white}{
+      \draw[fill=\c, draw=navy!70, line width=1pt, rounded corners=1.5pt] (29.6,\y-0.5) rectangle (31.2,\y+0.5);
+      \node[font=\bfseries\Large, text=\fg] at (30.4,\y) {\txt};
+    }
+    \node[sub, anchor=west, align=left] at (31.4,1.8) {collision:\\cancels};
+
+    % --- arrow 3: matmul
+    \draw[big] (34.6,0) -- (38.6,0);
+    \node[op] at (36.6,1.0) {$ZZ^{\!\top}$};
+    \node[sub] at (36.6,-1.2) {one matmul\\on a GPU \faMicrochip};
+
+    % --- 4: similarity matrix
+    \node[head] at (41.8,3.2) {$n\times n$ similarities};
+    \foreach \r/\c/\v in {0/0/1.0,0/1/0.5,0/2/0.57,0/3/0.13,0/4/0.18,0/5/0.19,0/6/0.06,1/0/0.5,1/1/1.0,1/2/0.45,1/3/0.23,1/4/0.11,1/5/0.1,1/6/0.27,2/0/0.57,2/1/0.45,2/2/1.0,2/3/0.15,2/4/0.23,2/5/0.15,2/6/0.19,3/0/0.13,3/1/0.23,3/2/0.15,3/3/1.0,3/4/0.48,3/5/0.19,3/6/0.24,4/0/0.18,4/1/0.11,4/2/0.23,4/3/0.48,4/4/1.0,4/5/0.17,4/6/0.21,5/0/0.19,5/1/0.1,5/2/0.15,5/3/0.19,5/4/0.17,5/5/1.0,5/6/0.6,6/0/0.06,6/1/0.27,6/2/0.19,6/3/0.24,6/4/0.21,6/5/0.6,6/6/1.0}{
+      \pgfmathsetmacro{\shade}{\v*92+6}
+      \fill[azure!\shade!white] ({39.0+\c*0.8},{2.5-\r*0.8}) rectangle ++(0.76,-0.76);
+    }
+    \node[head, align=left, anchor=west] at (45.2,0.9) {$\Tdot(\mathbf{z}_i,\mathbf{z}_j)$\\[1mm]$\approx T(\mathbf{x}_i,\mathbf{x}_j)$};
+    \node[sub, anchor=west, align=left] at (45.2,-1.2) {min-max Tanimoto\\of the \emph{counts}};
+  \end{tikzpicture}}
+}
+
+\useblockstyle{fps}
+\begin{columns}
+% =====================================================================
+\column{0.5}
+% =====================================================================
+
+\block{\badge{1}\; Why this matters}{
+  \bodytext
+  \textbf{Count fingerprints} record how many times each substructure occurs and tend to beat binary ones.
+  They are compared with \textbf{min-max Tanimoto}, the kernel behind GPs, SVMs and similarity search,
+  but element-wise $\min/\max$ on sparse vectors is \textbf{slow on GPUs}.
+
+  \vspace{1mm}
+  \begin{minipage}[t]{0.47\linewidth}
+    \centering\textbf{\textcolor{navy}{min-max (counts)}}
+    \[ T(\mathbf{x},\mathbf{y}) = \frac{\sum_i \min(x_i,y_i)}{\sum_i \max(x_i,y_i)} \]
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.50\linewidth}
+    \centering\textbf{\textcolor{navy}{dot-product form (binary only)}}
+    \[ \Tdot(\mathbf{x},\mathbf{y}) = \frac{\mathbf{x}\cdot\mathbf{y}}{\|\mathbf{x}\|^2+\|\mathbf{y}\|^2-\mathbf{x}\cdot\mathbf{y}} \]
+  \end{minipage}
+
+  \vspace{1mm}
+  $\Tdot$ needs only inner products, so all pairwise similarities are \emph{one matrix multiplication}.
+  For counts, though, $\Tdot\neq T$: a substructure occurring $n$ times adds $n^2$ to the denominator of $\Tdot$ but only $n$ to that of $T$.
+
+  \vspace{1mm}
+  \textbf{\textcolor{azure}{Goal:}} dense $\mathbf{z}\in\mathbb{R}^d$ with $\Tdot(\mathbf{z}_i,\mathbf{z}_j)\approx T(\mathbf{x}_i,\mathbf{x}_j)$.
+}
+
+\block{\badge{2}\; The \fps\ recipe}{
+  \bodytext
+  \textbf{\textcolor{accent}{Unary encoding.}}
+  A count of $c$ becomes $c$ binary ``rungs'' (1st copy, 2nd copy, \ldots).
+  Two fingerprints share exactly $\min(x_i,y_i)$ rungs of substructure $i$, so
+  $T(\mathbf{x},\mathbf{y}) = \Tdot\big(u(\mathbf{x}),u(\mathbf{y})\big)$ \emph{exactly}.
+
+  \textbf{\textcolor{accent}{CountSketch}} (Charikar et al., 2002)\textbf{\textcolor{accent}{.}}
+  Hash each rung to one of $d$ bins and add it with a random sign $\pm1$.
+  Collisions add or cancel with equal probability, so sketched dot products are
+  \emph{unbiased}. (Folding has no sign, so collisions only \emph{inflate} similarity.)
+
+  \vspace{1mm}
+  \textbf{Worked example:} ethanol (counts 1, 1, 1) vs.\ 1-butanol (counts 1, 3, 1)
+  \vspace{1mm}
+
+  \centering
+  \begin{minipage}{0.17\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{toy_mol1.png}\\[-1pt]{\small ethanol}
+  \end{minipage}\hfill
+  \begin{minipage}{0.17\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{toy_mol3.png}\\[-1pt]{\small 1-butanol}
+  \end{minipage}\hfill
+  \begin{minipage}{0.60\linewidth}
+    \centering
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabular}{@{}l c c@{}}
+      \toprule
+      unary rung & ethanol & 1-butanol\\
+      \midrule
+      CH$_3$-                                & \cellcolor{azure!15}1 & \cellcolor{azure!15}1 \\
+      -CH$_2$- (1\textsuperscript{st} copy)  & \cellcolor{azure!15}1 & \cellcolor{azure!15}1 \\
+      -CH$_2$- (2\textsuperscript{nd} copy)  & \cellcolor{gray!12}0 & \cellcolor{azure!15}1 \\
+      -CH$_2$- (3\textsuperscript{rd} copy)  & \cellcolor{gray!12}0 & \cellcolor{azure!15}1 \\
+      -OH                                    & \cellcolor{azure!15}1 & \cellcolor{azure!15}1 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \par\vspace{1mm}
+  \raggedright
+  Exact $T=3/5=0.60$. $\Tdot$ on counts: $5/9\approx0.56$ (wrong). $\Tdot$ on unary rungs: $3/5=0.60$ (exact).
+
+  \vspace{1mm}
+  \begin{keybox}
+    \textbf{\faCheckCircle\ Guarantee} (every pair, leading order in $1/d$):
+    \textbf{bias $\le 0.26/d$}, \textbf{SD $\le 0.67/\sqrt{d}$}
+    (at $d=1024$: $\le0.0003$, $\le0.02$), \emph{independent of how many substructures the fingerprints contain}.
+    Encoding costs $O(d+m\|\mathbf{x}\|_1)$ time and $O(d)$ memory, with no fitting step.
+  \end{keybox}
+
+  \vspace{2mm}
+  \tcbinputlisting{enhanced, listing only, listing options={style=pycode}, listing file=usage_snippet.py, colback=codebg, colframe=codeframe, boxrule=0.6pt, arc=3pt, left=8pt, right=8pt, top=6pt, bottom=6pt}
+}
+
+\block{\badge{3}\; How does it compare?}{
+  \bodytext
+  \centering
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{3.4pt}
+  \begin{tabular}{@{}l c c c c c c c@{}}
+    \toprule
+    \rowcolor{white} \hd{method} & \hd{GPU} & \hd{consistent} & \hd{low bias} & \hd{uniform acc.} & \hd{no fit} & \hd{differentiable} & \hd{PSD}\\
+    \midrule
+    folding + $T$              & \no  & \yes & \no  & \no  & \yes & \yes & \yes\\
+    folding + $\Tdot$          & \yes & \no  & \no  & \no  & \yes & \yes & \yes\\
+    Sort\,\&\,Slice + $T$      & \no  & \no  & \no  & \no  & \no  & \yes & \yes\\
+    Sort\,\&\,Slice + $\Tdot$  & \yes & \no  & \no  & \no  & \no  & \yes & \yes\\
+    folding + S--B corr.\textsuperscript{*} & \yes & \yes & \yes & \no  & \yes & \no  & \no \\
+    weighted MinHash           & \no  & \yes & \yes & \yes & \yes & \no  & \yes\\
+    TRF                        & \yes & \yes & \yes & \yes & \yes & \no  & \yes\\
+    \midrule
+    \rowcolor{azure!16} \fps   & \yes & \yes & \yes & \yes & \yes & \yes & \yes\\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{0pt}
+  {\footnotesize \textsuperscript{*}Swamidass--Baldi correction: binary fingerprints only. All other methods handle counts.}
+}
+
+% =====================================================================
+\column{0.5}
+% =====================================================================
+
+\block{\badge{4}\; Experiments: accuracy and speed}{
+  \bodytext
+  \textbf{Data:} \res{n-eval} ZINC250k molecules, all pairs.
+  \textbf{Fingerprints:} ECFP4 counts (median \res{data-ecfp4-mediannnz} substructures) and a
+  ``giant'' count fingerprint (median \res{data-giant-mediannnz}, \res{data-nnz-ratio}$\times$ more).
+  \textbf{Baselines:} folding, Sort\,\&\,Slice (Dablander et al., 2024), weighted MinHash and ICWS (Ioffe, 2010),
+  Tanimoto Random Features (TRF; Tripp et al., 2023); \res{seeds-acc} seeds each.
+
+  \vspace{2mm}
+  \begin{figcard}
+    \centering
+    \begin{tikzpicture}
+      \node[anchor=south west, inner sep=0] (img) at (0,0) {\includegraphics[width=0.92\linewidth]{accuracy_count.pdf}};
+      \begin{scope}[x={(img.south east)}, y={(img.north west)},
+          note/.style={fill=white, fill opacity=0.93, text opacity=1, draw=accent, rounded corners=2mm, inner sep=2.2mm, font=\small\bfseries, text=navy, align=center, line width=1pt},
+          ptr/.style={-{Stealth[length=3mm]}, accent, line width=1.6pt}]
+        \node[note] (a) at (0.87,0.862) {$\Tdot$ on counts $\neq T$:\\error never vanishes};
+        \draw[ptr] (0.87,0.915) -- (0.87,0.962);
+        \node[note] (b) at (0.38,0.715) {\fps: $|$bias$|\le\res{acc-ecfp4-count-fpsketch-maxabsbias}$};
+        \draw[ptr] (0.38,0.752) -- (0.38,0.850);
+      \end{scope}
+    \end{tikzpicture}
+    \par
+    {\small Mean signed error (left) and RMSE (right) vs.\ dimension $d$. Top: ECFP4. Bottom: giant fingerprint.}
+  \end{figcard}
+
+  \vspace{1mm}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item \textbf{Low bias}; folding and Sort\,\&\,Slice inflate similarities.
+    \item \textbf{Size-independent accuracy:} RMSE \res{acc-ecfp4-count-fpsketch-1024-rmse} (ECFP4) vs.\ \res{acc-giant-count-fpsketch-1024-rmse} (giant) at $d=1024$; folding\,$+\,T$ on the giant one has \res{acc-giant-count-foldtmm-1024-over-fpsketch}$\times$ the RMSE.
+    \item MinHash is the most accurate per sample, but much slower:
+  \end{itemize}
+
+  \vspace{1mm}
+  \begin{figcard}
+    \centering
+    \begin{tikzpicture}
+      \node[anchor=south west, inner sep=0] (img) at (0,0) {\includegraphics[width=0.92\linewidth]{pareto.pdf}};
+      \begin{scope}[x={(img.south east)}, y={(img.north west)},
+          note/.style={fill=white, fill opacity=0.93, text opacity=1, draw=accent, rounded corners=2mm, inner sep=2.2mm, font=\small\bfseries, text=navy, align=center, line width=1pt},
+          ptr/.style={-{Stealth[length=3mm]}, accent, line width=1.6pt}]
+        \node[note] at (0.40,0.80) {exact $T$:\\\res{time-giant-count-exact}\,s};
+        \draw[ptr] (0.343,0.80) -- (0.318,0.80);
+        \node[note] at (0.855,0.615) {\fps\ encoding\\time is flat in $d$};
+        \draw[ptr] (0.745,0.615) -- (0.700,0.545);
+      \end{scope}
+    \end{tikzpicture}
+    \par
+    {\small RMSE vs.\ run time, giant fingerprint. Left: encoding (CPU) + similarity matrix (\res{time-device-short}). Right: encoding only.}
+  \end{figcard}
+
+  \vspace{1mm}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item \fps\ is on the Pareto front between folding\,$+\,\Tdot$ (fast, inaccurate) and exact $T$ (slow, perfect):
+      \res{time-giant-count-fpsketch-1024-total}\,s vs.\ \res{time-giant-count-exact}\,s at $d=1024$; the gap grows with $n$ (\res{scale-500-exact-over-fpsketch}$\times$ at $n=\res{scale-n-min}$, \res{scale-5000-exact-over-fpsketch}$\times$ at $n=\res{scale-n-max}$).
+    \item At $d=8192$, \fps\ matches MinHash ($K=2048$) accuracy in \res{time-giant-count-fpsketch-8192-total}\,s vs.\ \res{time-giant-count-minhash-2048-total}\,s.
+  \end{itemize}
+}
+
+\block{\badge{5}\; Takeaways}{
+  \bodytext
+  \fps\ is a fast, accurate, simple default when you need a full min-max Tanimoto matrix on count fingerprints:
+  low bias, error $\propto1/\sqrt{d}$ regardless of fingerprint size, on the speed--accuracy Pareto front,
+  and differentiable w.r.t.\ per-feature weights.
+  \vspace{1mm}
+  \begin{warnbox}
+    \textbf{\textcolor{accent!85!black}{\faExclamationTriangle\ Probably not the best choice}} if you don't need a fast matmul or differentiability
+    (MinHash is more accurate at the same $d$), if a model uses the features directly (folding / Sort\,\&\,Slice do better),
+    for small fingerprints at large $d$ (folding is slightly more accurate), or if you need interpretable features.
+  \end{warnbox}
+}
+
+\end{columns}
+
+\end{document}

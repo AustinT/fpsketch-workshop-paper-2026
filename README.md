@@ -15,6 +15,7 @@ The experiments here use the released version `fpsketch==0.1.0`.
 | `fpsketch_ml4mols.tex`, `sections/` | LaTeX source of the paper |
 | `references.bib`, `neurips_2026.sty` | bibliography and style file |
 | `build.sh` | compiles the paper with `pdflatex` + `bibtex` |
+| `poster/` | workshop poster (A1 portrait). See [`poster/README.md`](poster/README.md) |
 | `experiments/` | all experiment code, raw results (`results/`), figures and tables. See [`experiments/README.md`](experiments/README.md) |
 | `experiments/data/` | input data (ZINC250k SMILES, TDC ADMET splits; see [Data](#data)) |
 
